@@ -48,6 +48,22 @@ export function quarterOf(iso: string): string {
 }
 
 /**
+ * Whether a logged window and confidence state the same projection as a
+ * snapshot's. Windows are compared by month: the point estimate drifts by days
+ * as inputs move, and a daily restatement within the same months is not a new
+ * prediction. recordProjection and projectionMismatch must use the same rule,
+ * or the snapshot job declines to log a projection and then fails its own check.
+ */
+export function sameProjection(window: { from: string; to: string } | undefined, confidence: number, from: string, to: string, snapConfidence: number): boolean {
+  return (
+    window !== undefined &&
+    window.from.slice(0, 7) === from.slice(0, 7) &&
+    window.to.slice(0, 7) === to.slice(0, 7) &&
+    confidence === snapConfidence
+  );
+}
+
+/**
  * Log the snapshot's projection if it differs from the last logged projection
  * (different band months or confidence). Daily re-statements of the same
  * projection are not new predictions. A same-day revision that changes the
@@ -59,14 +75,7 @@ export function recordProjection(ledger: Ledger, s: SnapshotLike): Ledger {
   const last = [...ledger.predictions].reverse().find((p) => p.kind === 'projection');
   const from = addMonths(s.projectedDate, -s.bandMonths);
   const to = addMonths(s.projectedDate, s.bandMonths);
-  if (
-    last &&
-    last.window?.from.slice(0, 7) === from.slice(0, 7) &&
-    last.window?.to.slice(0, 7) === to.slice(0, 7) &&
-    last.confidence === s.confidence
-  ) {
-    return ledger;
-  }
+  if (last && sameProjection(last.window, last.confidence, from, to, s.confidence)) return ledger;
   const base = `p-${s.date}-projection`;
   const id = ledger.predictions.some((p) => p.id === base) ? `${base}-r${s.revision}` : base;
   if (ledger.predictions.some((p) => p.id === id)) return ledger;
@@ -93,13 +102,13 @@ export function currentProjection(ledger: Ledger): Prediction | undefined {
   return [...ledger.predictions].reverse().find((p) => p.kind === 'projection');
 }
 
-/** Problems if the ledger's current projection does not state the snapshot's projection. */
+/** Problems if the ledger's current projection does not state the snapshot's projection (same months, same confidence). */
 export function projectionMismatch(ledger: Ledger, s: SnapshotLike): string | null {
   const p = currentProjection(ledger);
   if (!p?.window) return 'ledger has no projection';
   const from = addMonths(s.projectedDate, -s.bandMonths);
   const to = addMonths(s.projectedDate, s.bandMonths);
-  if (p.window.from !== from || p.window.to !== to || p.confidence !== s.confidence) {
+  if (!sameProjection(p.window, p.confidence, from, to, s.confidence)) {
     return `ledger states ${p.window.from}..${p.window.to} at ${p.confidence}; snapshot ${s.date} r${s.revision} projects ${from}..${to} at ${s.confidence}`;
   }
   return null;
