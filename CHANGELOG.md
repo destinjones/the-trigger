@@ -24,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `/snapshot/<date>`: one page per committed file, rendering that day exactly with every input and its source, revision, weights and schema version, and links to the raw file and its git history. `check-site` checks each page against its own file.
 - `/glossary`: every snapshot field and site term, with the code that computes it. A test fails when a schema field has no entry.
 - `/.well-known/security.txt`; `pnpm health` warns 30 days before it expires.
+- `pnpm replay-check` in CI: every committed snapshot, rescored from its own inputs with its own weights version, must reproduce its published numbers (all 37 do), and each cassette must replay to the values pinned in `fixtures/cassettes/<date>.expected.json`. A parser change that moves a recorded value updates the pinned file in the same pull request.
+- `pnpm a11y` in CI: axe over every page, failing on serious or critical WCAG A/AA violations.
 - `watchdog.yml`: every six hours, opens a `pipeline-dead` issue when the newest snapshot is more than two days old and closes it when a fresh one lands. It runs on its own schedule, so it catches the case the snapshot job cannot report: the snapshot job not committing at all.
 - A "Stale" banner on every page when the snapshot shown is more than two days older than the reader's clock.
 - A `smoke` job at the end of `deploy.yml` that fetches the live site and `/api/latest.json` and checks they serve the snapshot just built.

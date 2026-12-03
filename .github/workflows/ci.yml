@@ -32,5 +32,10 @@ jobs:
       - run: pnpm test
       - run: pnpm validate-data -- --against HEAD^1
       - run: pnpm audit-chain
+      # Every past day rescores to its published numbers; every cassette replays to its pinned values.
+      - run: pnpm replay-check
       - run: pnpm build
       - run: pnpm check-site
+      - run: pnpm exec playwright install --with-deps chromium
+      # axe over every page; fails on serious or critical WCAG A/AA violations.
+      - run: pnpm a11y
