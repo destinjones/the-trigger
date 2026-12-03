@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@axe-core/playwright": "^4.14.1",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "^10.0.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.5",
@@ -46,5 +46,10 @@
     "astro": "^7.3.8",
     "preact": "^10.29.8",
     "yaml": "^2.9.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "playwright-core": "1.63.0"
+    }
   }
 }
