@@ -61,6 +61,9 @@ const ogImage = `${site}${base}/og.png`;
         </nav>
       </div>
     </header>
+    <div class="wrap" id="stale-banner" data-date={latest.date} role="status" hidden>
+      <p class="stale-banner"><span class="lbl">Stale</span> This snapshot is <span id="stale-days" class="num"></span> days old. The daily update has not published since {latest.date}; numbers below are from that day. <a href={`${REPO_URL}/actions/workflows/snapshot.yml`}>Job status</a></p>
+    </div>
     <slot name="wire" />
     <main class="wrap" id="main">
       <slot />
@@ -77,5 +80,19 @@ const ogImage = `${site}${base}/og.png`;
         <span>Not financial or policy advice. Code MIT.</span>
       </div>
     </footer>
+    <script>
+      // The site is static: if the daily job stops, nothing rebuilds to say so.
+      // Compare the embedded snapshot date with the reader's clock instead.
+      const el = document.getElementById('stale-banner');
+      const date = el?.dataset.date;
+      if (el && date) {
+        const age = Math.floor((Date.now() - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+        const out = document.getElementById('stale-days');
+        if (age > 2 && out) {
+          out.textContent = String(age);
+          el.hidden = false;
+        }
+      }
+    </script>
   </body>
 </html>

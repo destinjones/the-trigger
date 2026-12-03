@@ -37,6 +37,11 @@ code { font-family: var(--f-mono); font-size: var(--t-micro); color: var(--mut);
 .topbar nav a:hover { color: var(--amb); }
 
 /* The wire */
+.stale-banner { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--amb); background: var(--pnl); font: 400 var(--t-body) var(--f-sans); color: var(--fg); }
+#stale-banner[hidden] { display: none; }
+.stale-banner .lbl { margin-right: 8px; }
+.stale-banner .lbl { color: var(--amb); }
+.stale-banner a { color: var(--amb); }
 .wire { border: 1px solid var(--bd); overflow: hidden; white-space: nowrap; background: var(--pnl); margin: 0 0 12px; }
 .wire-track { display: inline-flex; gap: 40px; padding: 7px 0; animation: wire 46s linear infinite; font: 400 10.5px var(--f-mono); color: var(--mut); }
 .wire-item b { color: var(--mut); font-weight: 400; margin-right: 8px; }

@@ -20,6 +20,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `schema/snapshot.schema.json` and `schemaVersion` (1) in each new snapshot. `/data` links the schema instead of the TypeScript types. Files written before this have no `schemaVersion` and are version 0, with the same fields.
 - `pnpm validate-data`: every file in `data/` against the schema rules (required keys, ISO dates, https links, sub-indices 0 to 100, no NaN). With `--against REF`, a changed file must bump its revision. `pnpm snapshot` runs the same checks before it writes.
 - `pnpm audit-chain`: each snapshot against the one before it. A stale value must equal the previous day's, and every metric of a failed source must be stale.
+- `watchdog.yml`: every six hours, opens a `pipeline-dead` issue when the newest snapshot is more than two days old and closes it when a fresh one lands. It runs on its own schedule, so it catches the case the snapshot job cannot report: the snapshot job not committing at all.
+- A "Stale" banner on every page when the snapshot shown is more than two days older than the reader's clock.
+- A `smoke` job at the end of `deploy.yml` that fetches the live site and `/api/latest.json` and checks they serve the snapshot just built.
+- `docs/operations.md`: the daily loop, how a stall is reported, running a day by hand, and rollback. `deploy.yml` takes a `ref` input for rolling back to a known good commit.
+- `.github/CODEOWNERS` for `index/`, `sources/`, `schema/` and `.github/`.
 - Tests for the snapshot runner: failure isolation, timeouts, skipped sources, carry-forward, validation and revision rules.
 
 ### Fixed
@@ -28,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - The snapshot job's commits were never checked before they were published: they use `GITHUB_TOKEN`, which triggers no workflow, so CI did not run on them. The job now runs lint, typecheck, `validate-data`, `audit-chain`, build and `check-site` before it commits. CI runs the data checks on every pull request, and a new `data` workflow covers hand-made pushes to `data/`.
 
 ### Changed
+- The Cloudflare Pages build is checked with `check-site` before it deploys; before, only the GitHub Pages build was checked.
+- Purity lint for `index/` also blocks `Date()`, `globalThis.Date`, `performance`, `process`, `crypto`, `node:` and other I/O imports, and dynamic `import()`. `sources/` also blocks `Date()` and `performance`. Best effort: aliasing is not caught.
 - `/log` is daily: one entry per snapshot against the day before, quiet days included and marked. RSS stays a weekly digest.
 - The Kalshi metric is labelled "Market odds of tariff-funded household checks", which is what that market asks. It was labelled as if it priced a federal dividend.
 - Fonts are self-hosted (IBM Plex, latin subset, weights 400 and 500). Pages make no third-party requests.

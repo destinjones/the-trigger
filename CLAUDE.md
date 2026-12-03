@@ -14,6 +14,10 @@ Open-source tracker of US readiness for an AI-funded citizen dividend. Read READ
 ## Workflow triggers
 The snapshot job commits with `GITHUB_TOKEN`, and GitHub never starts a push workflow from a `GITHUB_TOKEN` push. So `ci.yml` and `data.yml` never see the daily commits, and `deploy.yml` hangs off `workflow_run` instead. Any check a new snapshot must pass runs inside `snapshot.yml` before it commits; add new checks there, not only in CI. Moving the bot to a PAT or app token would make its pushes start workflows; check every `on.push` filter (snapshot.yml rescores on pushes to `index/`, `sources/`, `scripts/lib/`) before doing it.
 
+`watchdog.yml` runs every six hours and opens a `pipeline-dead` issue when the newest snapshot is over two days old. `deploy.yml` ends with a `smoke` job that checks the live site. Runbook and rollback: `docs/operations.md`.
+
+The `index/` lint rules (no clock, no randomness, no I/O imports, no `process`) are best effort; lint cannot see aliasing.
+
 ## Non-negotiables
 1. Git is the database. No backend, no runtime API calls in the browser. The site reads `data/*.json` at build time.
 2. Never rewrite a past snapshot. Corrections are a new revision (`--revise`), committed separately.
