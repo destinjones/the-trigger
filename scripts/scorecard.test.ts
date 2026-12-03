@@ -30,6 +30,19 @@ describe('scorecard', () => {
     expect(projectionMismatch(l, snap)).toBeNull();
     expect(projectionMismatch(l, { ...snap, confidence: 0.55 })).toContain('0.55');
   });
+  it('accepts a projection that moved by days within the same months', () => {
+    // Regression: 2026-11-20 to 2026-12-02 the snapshot job failed daily because
+    // recordProjection kept the 2029-05-09 window (same month) while
+    // projectionMismatch compared exact days against 2029-05-18.
+    const later = { ...snap, date: '2026-12-02', projectedDate: '2031-03-27' };
+    const l = recordProjection(recordProjection(empty, snap), later);
+    expect(l.predictions).toHaveLength(1);
+    expect(projectionMismatch(l, later)).toBeNull();
+  });
+  it('flags a projection that moved into another month', () => {
+    const l = recordProjection(empty, snap);
+    expect(projectionMismatch(l, { ...snap, projectedDate: '2031-04-20' })).toContain('2029-06-20');
+  });
   it('expires overdue open predictions as misses', () => {
     const l = expire(recordProjection(empty, snap), '2033-02-01');
     expect(l.predictions[0]?.status).toBe('miss');

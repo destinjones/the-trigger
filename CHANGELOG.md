@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - Tests for the snapshot runner: failure isolation, timeouts, skipped sources, carry-forward, validation and revision rules.
 
 ### Fixed
+- The daily snapshot failed every day from 2026-11-20: the scorecard skipped logging a projection that moved by days within the same months, and `check-site` then rejected the ledger for not matching to the day. Both now compare windows by month, so the site updates again.
 - The runner accepted `http://` source links (and `https://` with no host). It now requires an `https` link, as CLAUDE.md always said.
 - The snapshot job's commits were never checked before they were published: they use `GITHUB_TOKEN`, which triggers no workflow, so CI did not run on them. The job now runs lint, typecheck, `validate-data`, `audit-chain`, build and `check-site` before it commits. CI runs the data checks on every pull request, and a new `data` workflow covers hand-made pushes to `data/`.
 
