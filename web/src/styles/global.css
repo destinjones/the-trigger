@@ -271,3 +271,22 @@ footer.site a:hover { color: var(--fg); }
 .skip { position: absolute; left: -9999px; top: 0; background: var(--amb); color: var(--bg); padding: 8px 12px; font: 500 var(--t-body) var(--f-mono); z-index: 10; }
 .skip:focus { left: 8px; top: 8px; }
 :focus-visible { outline: 1px solid var(--amb); outline-offset: 2px; }
+.archive-nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.hist-chart { display: block; width: 100%; height: auto; }
+.hist-grid { stroke: var(--grid); stroke-width: 1; }
+.hist-rule { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 3 3; }
+.hist-stale { stroke: var(--mut); stroke-width: 1; }
+.hist-tick { fill: var(--mut); font: 400 var(--t-label) var(--f-mono); }
+.hist-line { fill: none; stroke: var(--amb); stroke-width: 1.5; }
+.hist-dot { fill: var(--amb); }
+.hist-line-proj { stroke: var(--cyn); }
+.hist-dot-proj { fill: var(--cyn); }
+.hist-band { fill: var(--cyn); fill-opacity: .12; stroke: none; }
+.table .pill { margin-left: 8px; }
+.glossary { margin: 0; }
+.glossary-entry { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.glossary-entry:last-child { border-bottom: 0; }
+.glossary-entry dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 500; }
+.glossary-entry dt a { color: var(--fg); text-decoration: none; }
+.glossary-entry dt code { color: var(--mut); }
+.glossary-entry dd { margin: 4px 0 0; color: var(--fg); }

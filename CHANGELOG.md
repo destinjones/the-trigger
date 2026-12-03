@@ -20,6 +20,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `schema/snapshot.schema.json` and `schemaVersion` (1) in each new snapshot. `/data` links the schema instead of the TypeScript types. Files written before this have no `schemaVersion` and are version 0, with the same fields.
 - `pnpm validate-data`: every file in `data/` against the schema rules (required keys, ISO dates, https links, sub-indices 0 to 100, no NaN). With `--against REF`, a changed file must bump its revision. `pnpm snapshot` runs the same checks before it writes.
 - `pnpm audit-chain`: each snapshot against the one before it. A stale value must equal the previous day's, and every metric of a failed source must be stale.
+- `/history`: readiness and the projected date with its band for every day, weights-version changes and stale days marked, and a table of every day with how far the projection moved. Drawn at build time as SVG; nothing hydrates.
+- `/snapshot/<date>`: one page per committed file, rendering that day exactly with every input and its source, revision, weights and schema version, and links to the raw file and its git history. `check-site` checks each page against its own file.
+- `/glossary`: every snapshot field and site term, with the code that computes it. A test fails when a schema field has no entry.
+- `/.well-known/security.txt`; `pnpm health` warns 30 days before it expires.
 - `watchdog.yml`: every six hours, opens a `pipeline-dead` issue when the newest snapshot is more than two days old and closes it when a fresh one lands. It runs on its own schedule, so it catches the case the snapshot job cannot report: the snapshot job not committing at all.
 - A "Stale" banner on every page when the snapshot shown is more than two days older than the reader's clock.
 - A `smoke` job at the end of `deploy.yml` that fetches the live site and `/api/latest.json` and checks they serve the snapshot just built.
@@ -33,6 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - The snapshot job's commits were never checked before they were published: they use `GITHUB_TOKEN`, which triggers no workflow, so CI did not run on them. The job now runs lint, typecheck, `validate-data`, `audit-chain`, build and `check-site` before it commits. CI runs the data checks on every pull request, and a new `data` workflow covers hand-made pushes to `data/`.
 
 ### Changed
+- The sitemap lists the new pages and every archive day. Archive pages carry their own date as `lastmod`; reference pages carry the date the current weights version took effect, instead of every page claiming to change daily.
 - The Cloudflare Pages build is checked with `check-site` before it deploys; before, only the GitHub Pages build was checked.
 - Purity lint for `index/` also blocks `Date()`, `globalThis.Date`, `performance`, `process`, `crypto`, `node:` and other I/O imports, and dynamic `import()`. `sources/` also blocks `Date()` and `performance`. Best effort: aliasing is not caught.
 - `/log` is daily: one entry per snapshot against the day before, quiet days included and marked. RSS stays a weekly digest.

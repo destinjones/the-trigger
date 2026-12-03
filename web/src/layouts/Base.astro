@@ -10,7 +10,7 @@ import { REPO_URL, latest, weightsPath } from '../lib/data.ts';
 interface Props {
   title: string;
   description: string;
-  page: 'index' | 'method' | 'calculator' | 'log' | 'move' | 'map' | 'data' | 'other';
+  page: 'index' | 'method' | 'calculator' | 'log' | 'move' | 'map' | 'data' | 'history' | 'glossary' | 'other';
 }
 const { title, description, page } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -44,6 +44,7 @@ const ogImage = `${site}${base}/og.png`;
     <link rel="alternate" type="application/rss+xml" title="The Trigger: what moved" href={`${site}${base}/rss.xml`} />
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     <meta name="theme-color" content="#06080b" />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -56,6 +57,7 @@ const ogImage = `${site}${base}/og.png`;
           <a href={`${base}/calculator`} aria-current={page === 'calculator' ? 'page' : undefined}>What you'd get</a>
           <a href={`${base}/what-would-move-it`} aria-current={page === 'move' ? 'page' : undefined}>What would move it</a>
           <a href={`${base}/log`} aria-current={page === 'log' ? 'page' : undefined}>What moved</a>
+          <a href={`${base}/history`} aria-current={page === 'history' ? 'page' : undefined}>History</a>
           <a href={`${base}/method`} aria-current={page === 'method' ? 'page' : undefined}>Method</a>
           <a href={REPO_URL}>Source</a>
         </nav>
@@ -76,6 +78,7 @@ const ogImage = `${site}${base}/og.png`;
         <a href={`${REPO_URL}/blob/main/SCOREBOARD.md`}>Our prediction record</a>
         <a href={`${REPO_URL}/blob/main/DATA_LICENSE.md`}>Data sources and terms</a>
         <a href={`${base}/data`}>Data and JSON endpoints</a>
+        <a href={`${base}/glossary`}>Glossary</a>
         <a href={`${REPO_URL}/commits/main/data`}>Every snapshot (git history)</a>
         <span>Not financial or policy advice. Code MIT.</span>
       </div>
