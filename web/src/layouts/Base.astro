@@ -10,7 +10,7 @@ import { REPO_URL, latest, weightsPath } from '../lib/data.ts';
 interface Props {
   title: string;
   description: string;
-  page: 'index' | 'method' | 'calculator' | 'log' | 'move' | 'map' | 'data' | 'other';
+  page: 'index' | 'method' | 'calculator' | 'log' | 'move' | 'map' | 'data' | 'history' | 'glossary' | 'other';
 }
 const { title, description, page } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -44,6 +44,7 @@ const ogImage = `${site}${base}/og.png`;
     <link rel="alternate" type="application/rss+xml" title="The Trigger: what moved" href={`${site}${base}/rss.xml`} />
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
     <meta name="theme-color" content="#06080b" />
+    <slot name="head" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -56,11 +57,15 @@ const ogImage = `${site}${base}/og.png`;
           <a href={`${base}/calculator`} aria-current={page === 'calculator' ? 'page' : undefined}>What you'd get</a>
           <a href={`${base}/what-would-move-it`} aria-current={page === 'move' ? 'page' : undefined}>What would move it</a>
           <a href={`${base}/log`} aria-current={page === 'log' ? 'page' : undefined}>What moved</a>
+          <a href={`${base}/history`} aria-current={page === 'history' ? 'page' : undefined}>History</a>
           <a href={`${base}/method`} aria-current={page === 'method' ? 'page' : undefined}>Method</a>
           <a href={REPO_URL}>Source</a>
         </nav>
       </div>
     </header>
+    <div class="wrap" id="stale-banner" data-date={latest.date} role="status" hidden>
+      <p class="stale-banner"><span class="lbl">Stale</span> This snapshot is <span id="stale-days" class="num"></span> days old. The daily update has not published since {latest.date}; numbers below are from that day. <a href={`${REPO_URL}/actions/workflows/snapshot.yml`}>Job status</a></p>
+    </div>
     <slot name="wire" />
     <main class="wrap" id="main">
       <slot />
@@ -73,9 +78,24 @@ const ogImage = `${site}${base}/og.png`;
         <a href={`${REPO_URL}/blob/main/SCOREBOARD.md`}>Our prediction record</a>
         <a href={`${REPO_URL}/blob/main/DATA_LICENSE.md`}>Data sources and terms</a>
         <a href={`${base}/data`}>Data and JSON endpoints</a>
+        <a href={`${base}/glossary`}>Glossary</a>
         <a href={`${REPO_URL}/commits/main/data`}>Every snapshot (git history)</a>
         <span>Not financial or policy advice. Code MIT.</span>
       </div>
     </footer>
+    <script>
+      // The site is static: if the daily job stops, nothing rebuilds to say so.
+      // Compare the embedded snapshot date with the reader's clock instead.
+      const el = document.getElementById('stale-banner');
+      const date = el?.dataset.date;
+      if (el && date) {
+        const age = Math.floor((Date.now() - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+        const out = document.getElementById('stale-days');
+        if (age > 2 && out) {
+          out.textContent = String(age);
+          el.hidden = false;
+        }
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,7 @@
+# The arguable parts of the project: the model, the sources, the data format
+# and the workflows that publish it. Changes here need the maintainer's review
+# once branch protection requires code owner review.
+/index/ @cwbhood
+/sources/ @cwbhood
+/schema/ @cwbhood
+/.github/ @cwbhood

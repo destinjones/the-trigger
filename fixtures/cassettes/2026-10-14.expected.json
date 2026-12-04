@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "bls": {
+      "metrics": {
+        "labor.payrolls_3mo_avg_change": 50.7,
+        "labor.unemployment_rate": 4.2,
+        "labor.white_collar_openings_yoy": 8.3
+      }
+    },
+    "congress": {
+      "metrics": {
+        "politics.bills_with_committee_movement": 0,
+        "politics.cosponsors_total": 11
+      }
+    },
+    "fred": {
+      "metrics": {
+        "fiscal.deficit_pct_gdp": 5.77,
+        "fiscal.interest_pct_receipts": 18.5
+      }
+    },
+    "federal-register": {
+      "metrics": {
+        "politics.ai_executive_actions_12mo": 16
+      }
+    },
+    "kalshi": {
+      "metrics": {
+        "markets.passage_probability": 3.25
+      }
+    }
+  }
+}
