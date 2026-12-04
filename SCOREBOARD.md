@@ -4,7 +4,7 @@
 Every projection The Trigger makes is logged here when it is made and graded when it resolves.
 A projection is logged whenever its window or confidence changes; daily restatements of the same projection are not counted twice.
 
-As of 2026-12-03: **15** predictions, **0** resolved, **0** hit, **0** missed. Brier score: n/a until something resolves.
+As of 2026-12-04: **16** predictions, **0** resolved, **0** hit, **0** missed. Brier score: n/a until something resolves.
 
 ## Open
 
@@ -25,6 +25,7 @@ As of 2026-12-03: **15** predictions, **0** resolved, **0** hit, **0** missed. B
 | 2026-11-09 | First federal AI dividend payment lands between 2029-05-09 and 2033-01-09 (point estimate 2031-03-09, Q1 2031) | 54% | 2033-01-09 | open | projection |
 | 2026-11-10 | First federal AI dividend payment lands between 2029-05-09 and 2033-01-09 (point estimate 2031-03-09, Q1 2031) | 49% | 2033-01-09 | open | projection |
 | 2026-11-11 | First federal AI dividend payment lands between 2029-05-09 and 2033-01-09 (point estimate 2031-03-09, Q1 2031) | 54% | 2033-01-09 | open | projection |
+| 2026-12-04 | First federal AI dividend payment lands between 2029-03-13 and 2032-11-13 (point estimate 2031-01-13, Q1 2031) | 55% | 2032-11-13 | open | projection |
 
 ## Resolved
 
