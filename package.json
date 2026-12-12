@@ -22,14 +22,18 @@
     "check-site": "tsx scripts/check-site.ts",
     "validate-data": "tsx scripts/validate-data.ts",
     "audit-chain": "tsx scripts/audit-chain.ts",
-    "preview": "astro preview --root web"
+    "preview": "astro preview --root web",
+    "replay-check": "tsx scripts/replay-check.ts",
+    "a11y": "tsx scripts/a11y.ts"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "^10.0.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.5",
     "eslint": "^10.12.0",
+    "playwright": "1.63.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.71.2",
@@ -42,5 +46,10 @@
     "astro": "^7.3.8",
     "preact": "^10.29.8",
     "yaml": "^2.9.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "playwright-core": "1.63.0"
+    }
   }
 }

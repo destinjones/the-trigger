@@ -9,10 +9,16 @@ Open-source tracker of US readiness for an AI-funded citizen dividend. Read READ
 - `pnpm health` lists failed/skipped sources and curated files near expiry; the snapshot job mirrors it into one `pipeline-health` issue
 - `pnpm validate-data [-- --against REF]` checks every file in `data/` against `schema/snapshot.schema.json` rules; with `--against`, a changed file must bump `revision`, a new one starts at 0, and none may be deleted
 - `pnpm audit-chain` checks each snapshot against its predecessor: stale values equal yesterday's, a failed source's metrics are all stale
-- `pnpm typecheck` runs `tsc` and `astro check`; CI runs lint, typecheck, test, validate-data, audit-chain, build, check-site on every PR
+- `pnpm replay-check [-- --update]` rescores every committed snapshot from its own inputs (must reproduce) and replays each cassette against `fixtures/cassettes/<date>.expected.json`
+- `pnpm a11y` (after build) runs axe over every page
+- `pnpm typecheck` runs `tsc` and `astro check`; CI runs lint, typecheck, test, validate-data, audit-chain, replay-check, build, check-site, a11y on every PR
 
 ## Workflow triggers
 The snapshot job commits with `GITHUB_TOKEN`, and GitHub never starts a push workflow from a `GITHUB_TOKEN` push. So `ci.yml` and `data.yml` never see the daily commits, and `deploy.yml` hangs off `workflow_run` instead. Any check a new snapshot must pass runs inside `snapshot.yml` before it commits; add new checks there, not only in CI. Moving the bot to a PAT or app token would make its pushes start workflows; check every `on.push` filter (snapshot.yml rescores on pushes to `index/`, `sources/`, `scripts/lib/`) before doing it.
+
+`watchdog.yml` runs every six hours and opens a `pipeline-dead` issue when the newest snapshot is over two days old. `deploy.yml` ends with a `smoke` job that checks the live site. Runbook and rollback: `docs/operations.md`.
+
+The `index/` lint rules (no clock, no randomness, no I/O imports, no `process`) are best effort; lint cannot see aliasing.
 
 ## Non-negotiables
 1. Git is the database. No backend, no runtime API calls in the browser. The site reads `data/*.json` at build time.
