@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { fileUrl } from '../lib/data.ts';
+import { GLOSSARY } from '../lib/glossary.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const terms = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+---
+<Base title="Glossary: The Trigger" description="What each term on The Trigger means, the JSON field it maps to, and the code that computes it." page="glossary">
+  <section class="headline">
+    <h1>Glossary. <span>Every term, every field.</span></h1>
+    <p class="lede">
+      Each entry names the field in the <a href={`${base}/data`}>snapshot files</a> it maps to, when there is one, and the
+      code that computes it. The full format is <a href={fileUrl('schema/snapshot.schema.json')}>schema/snapshot.schema.json</a>;
+      a test fails if a field there has no entry here.
+    </p>
+  </section>
+  <section class="panel prose">
+    <dl class="glossary">
+      {terms.map((g) => (
+        <div id={g.id} class="glossary-entry">
+          <dt><a href={`#${g.id}`}>{g.term}</a>{g.field && <code class="small">{g.field}</code>}</dt>
+          <dd>{g.definition}{g.code && <> <a class="small" href={fileUrl(g.code)}>{g.code}</a></>}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+</Base>

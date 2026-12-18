@@ -27,7 +27,9 @@ const curated: CuratedMeta[] = readdirSync(curatedDir).filter((f) => f.endsWith(
 });
 
 const today = new Date().toISOString().slice(0, 10);
-const report = checkHealth(snap, curated, today);
+const securityTxt = readFileSync(join(ROOT, 'web', 'public', '.well-known', 'security.txt'), 'utf8');
+const expires = /^Expires:\s*(\S+)/m.exec(securityTxt)?.[1];
+const report = checkHealth(snap, curated, today, expires);
 const runUrl = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
   : undefined;

@@ -11,7 +11,13 @@ on:
   workflow_run:
     workflows: [snapshot]
     types: [completed]
+  # Rollback: run this by hand with `ref` set to the last good commit (see
+  # docs/operations.md). Scheduled and pushed runs always build main.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit or branch to build. Blank = main.'
+        required: false
 
 permissions:
   contents: read
@@ -29,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.inputs.ref || 'main' }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -57,6 +63,7 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           BASE_PATH=/ pnpm build
+          pnpm check-site
           npx --yes wrangler@4 pages deploy web/dist --project-name the-trigger --branch main
 
   pages:
@@ -68,3 +75,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # The deployed site must serve the snapshot the build used. Pages can take a
+  # minute to switch over, so this retries for up to five minutes before failing.
+  smoke:
+    needs: pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || 'main' }}
+      - name: Live site serves the newest snapshot
+        run: |
+          URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          D=$(ls data/ | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$' | sort | tail -1 | cut -d. -f1)
+          WANT=$(node -p "const s=require('./data/$D.json'); s.date+' r'+s.revision+' '+s.readiness")
+          for i in $(seq 1 10); do
+            GOT=$(curl -fsSL "$URL/?smoke=$GITHUB_RUN_ID-$i" | grep -o 'name="trigger:snapshot" content="[^"]*"' | sed 's/.*content="//;s/"$//' || true)
+            API=$(curl -fsSL "$URL/api/latest.json?smoke=$GITHUB_RUN_ID-$i" | node -e 'let b="";process.stdin.on("data",c=>b+=c).on("end",()=>{try{console.log(JSON.parse(b).date)}catch{console.log("")}})' || true)
+            echo "attempt $i: page '$GOT', api '$API', want '$WANT'"
+            if [ "$GOT" = "$WANT" ] && [ "$API" = "$D" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error::Live site does not serve $WANT"
+          exit 1

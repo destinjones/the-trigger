@@ -36,4 +36,9 @@ describe('checkHealth', () => {
     expect(r).toEqual({ problems: [], warnings: [] });
     expect(renderHealth(r, '2026-10-16')).toMatch(/closes itself/);
   });
+  it('warns when security.txt is about to expire', () => {
+    const clean = { ...snap, sourcesFailed: [], sourcesSkipped: [] };
+    expect(checkHealth(clean, [], '2027-11-15', '2027-12-01T00:00:00Z').warnings[0]).toContain('security.txt');
+    expect(checkHealth(clean, [], '2027-01-15', '2027-12-01T00:00:00Z').warnings).toEqual([]);
+  });
 });
