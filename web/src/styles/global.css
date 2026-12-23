@@ -398,7 +398,7 @@ section:target, [id]:target > h2, .panel-head:target { outline: 2px solid var(--
   .sim { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
   /* The whole column sticks and scrolls by itself, so it never covers a slider. */
   .sim-side { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
-  .sim-readout { position: static; }
+  .sim-readout { position: sticky; top: 0; }
   .sim-actions { margin-left: 0; }
   .sim input, .sim button, .sim a { scroll-margin-top: 20px; }
 }
