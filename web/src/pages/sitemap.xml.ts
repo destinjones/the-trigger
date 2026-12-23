@@ -1,7 +1,7 @@
 /** sitemap.xml for every HTML page, stamped with the newest snapshot date. */
 import { latest } from '../lib/data.ts';
 
-const PAGES = ['', 'calculator', 'what-would-move-it', 'log', 'method', 'data'];
+const PAGES = ['', 'learn', 'play', 'calculator', 'what-would-move-it', 'log', 'method', 'data'];
 
 export function GET({ site }: { site?: URL }): Response {
   const root = `${(site?.toString() ?? '').replace(/\/$/, '')}${import.meta.env.BASE_URL.replace(/\/$/, '')}`;

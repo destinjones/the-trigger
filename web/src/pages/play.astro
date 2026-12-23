@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import Simulator from '../components/Simulator.tsx';
+import { parse } from 'yaml';
+import eventsText from '../../../index/events.yaml?raw';
+import learnText from '../content/learn.yaml?raw';
+import { parseLearn } from '../lib/learn.ts';
+import type { MetricChange } from '../../../index/scenarios.ts';
+import { fileUrl, latest, metric, snapshotUrl, weights } from '../lib/data.ts';
+import SourceCite from '../components/SourceCite.tsx';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const { events } = parse(eventsText) as { events: { id: string; event: string; changes: MetricChange[] }[] };
+const usable = events
+  .filter((e) => e.changes.every((c) => metric(latest, c.metricId)))
+  .map(({ id, event, changes }) => ({ id, event, changes }));
+const learn = parseLearn(learnText);
+---
+<Base title="Try it: The Trigger" description="Move the inputs and watch the AI dividend readiness score and projected date change, using the same model as the daily run." page="play">
+  <section class="headline">
+    <h1>Try the model. <span>Move an input, watch the date.</span></h1>
+    <p class="lede">
+      This is the real index, running in your browser on today's numbers. Pick an event or drag a slider.
+      It shows what the formula does, not how likely anything is.
+    </p>
+  </section>
+  <noscript><p class="panel">The sliders need JavaScript. The numbers shown are today’s.</p></noscript>
+  <Simulator client:load metrics={latest.metrics} weights={weights} coveragePct={latest.sourceCoveragePct} date={latest.date} events={usable} explain={learn.metrics} />
+  <p class="small muted">
+    Starting values: <SourceCite href={snapshotUrl(latest)} name={`snapshot ${latest.date} r${latest.revision}, weights ${latest.weightsVersion}`} />.
+    Model: <a href={fileUrl('index/model.ts')}>index/model.ts</a>. Scales: <a href={`${base}/method#normalization`}>method</a>.
+  </p>
+</Base>

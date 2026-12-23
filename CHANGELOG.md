@@ -11,6 +11,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `pnpm snapshot` defaults to the newest `index/weights.v*.yaml` instead of a version named in code, and accepts the documented `pnpm snapshot -- --flag` form (the `--` used to be rejected).
 
 ### Added
+- A floating "How it works" guide on wide screens, a score breakdown, a history slider over every snapshot, guess-then-reveal questions on `/learn`, and effect bars on `/what-would-move-it`.
+- New color scheme (violet accent on navy), larger type, rounded surfaces, two-column `/play`, and keyboard, narrow-screen and no-JavaScript fixes.
+- `/learn`: plain-language lessons, a history timeline from 1797, a quiz, a searchable glossary and a lessons-read count kept in the browser. Content and sources are in `web/src/content/learn.yaml`.
+- `/play`: move any scored input, or apply an event, and see readiness and the projected date rescored in the browser by the same model as the daily run. Changes are shareable as a link.
+- Tracker: a three-point primer, a plain question under each sub-index, and a "What is this?" note with a 0 to 100 scale on each input.
+- Calculator: build your own fund (size, payout rate, household).
 - `/data` page and static JSON endpoints: `/api/latest.json` (newest snapshot) and `/api/history.json` (one row per day). Dataset metadata (schema.org) for search engines.
 - `sitemap.xml`, `robots.txt`, a 404 page, a skip-to-content link and visible keyboard focus.
 - Pipeline health report (`pnpm health`). After every snapshot run the workflow opens or updates one `pipeline-health` issue listing failed or skipped sources, curated files within 14 days of expiring, and a stalled daily job, and closes it when a run is clean.

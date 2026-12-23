@@ -1,0 +1,146 @@
+# Plain-language teaching content for /learn and the explainers on the tracker.
+# Rules: every historical or research claim carries an https source that says it
+# (learn.test.ts enforces the link; a reviewer checks the claim). Figures that
+# come from the live snapshot are never typed here; the pages compute them.
+
+lessons:
+  - id: dividend
+    title: What is an AI dividend?
+    summary: A cash payment to the public, funded by a share of what AI earns.
+    body:
+      - A dividend is a slice of earnings paid to owners. An AI dividend treats the public as an owner, so money made by AI is paid out to people directly.
+      - It is not the same as unemployment insurance or welfare. You would not need to lose a job or prove need to receive it.
+      - The usual design is a fund. The fund holds assets, such as shares in AI companies, and pays out a percentage of its value each year.
+    try: { href: calculator, text: See what each plan would pay your household }
+
+  - id: basic-income
+    title: Dividend, basic income, stimulus. What is the difference?
+    summary: Three kinds of cash payment that are often mixed up.
+    body:
+      - A dividend rises and falls with the fund that pays it. Alaska's is the long-running US example.
+      - A basic or guaranteed income is a fixed regular amount. Most US versions so far have been time-limited pilots.
+      - A stimulus check is a one-off payment to push spending during a crisis. Three rounds went out in 2020 and 2021.
+    sources:
+      - { name: Alaska Department of Revenue, url: "https://pfd.alaska.gov/Division-Info/Historical-Timeline" }
+      - { name: Pandemic Response Accountability Committee, url: "https://www.pandemicoversight.gov/news/articles/update-three-rounds-stimulus-checks-see-how-many-went-out-and-how-much" }
+
+  - id: research
+    title: What happens when people get cash?
+    summary: Three studies, including the results that cut against the idea.
+    body:
+      - Stockton, California paid 125 residents $500 a month. In the first year, full-time employment among recipients went from 28% to 40%, against 32% to 37% in the control group.
+      - A larger US study paid 1,000 people $1,000 a month for three years. Recipients worked 1 to 2 fewer hours a week, and income excluding the payments fell by about $2,000 a year compared with the control group.
+      - Finland paid 2,000 unemployed people 560 euros a month in 2017 and 2018. Employment barely moved (about 6 days more in the measured year), while recipients reported less mental strain.
+      - These tested income support, not an AI-funded dividend, at amounts and durations that differ. Read them as evidence about behavior, not a forecast.
+    sources:
+      - { name: PBS NewsHour on Stockton, url: "https://www.pbs.org/newshour/economy/employment-rose-among-those-in-free-money-experiment-study-shows" }
+      - { name: NBER working paper 32719, url: "https://www.nber.org/system/files/working_papers/w32719/w32719.pdf" }
+      - { name: Finland Ministry of Social Affairs and Health, url: "https://stm.fi/en/-/perustulokokeilun-tulokset-tyollisyysvaikutukset-vahaisia-toimeentulo-ja-psyykkinen-terveys-koettiin-paremmaksi" }
+
+  - id: bills
+    title: How would a dividend become law?
+    summary: A bill has to clear committee, both chambers and the president.
+    body:
+      - A member of Congress introduces a bill and it goes to a committee, which can hold hearings, amend it or leave it sitting.
+      - A bill that leaves committee gets a vote in that chamber, then the other chamber repeats the process.
+      - Both chambers must pass the same text. The president then signs or vetoes it.
+      - The tracker watches this closely because a bill that never leaves committee pays nothing.
+    sources:
+      - { name: USA.gov, url: "https://www.usa.gov/how-laws-are-made" }
+
+  - id: labor
+    title: How do you measure jobs being lost?
+    summary: The unemployment rate counts less than people assume.
+    body:
+      - You count as unemployed if you have no job, are available for work and have actively looked in the past four weeks. People who stopped looking are not counted.
+      - The unemployment rate is the unemployed as a share of the labor force, which is everyone working plus everyone unemployed.
+      - A job opening is a position that is open on the last day of the month, could start within 30 days and is being actively recruited for. Falling openings can show up before layoffs do.
+      - AI-attributed layoffs are cuts where the employer named AI as the reason. That undercounts quiet hiring freezes and can overcount when AI is a convenient label.
+    sources:
+      - { name: BLS, how unemployment is measured, url: "https://www.bls.gov/cps/cps_htgm.htm" }
+      - { name: BLS, job openings definition, url: "https://www.bls.gov/jlt/jltdef.htm" }
+
+# Oldest first.
+timeline:
+  - year: 1797
+    title: Thomas Paine proposes a national fund
+    text: Agrarian Justice proposes paying everyone 15 pounds at age 21 and 10 pounds a year from age 50, as compensation for the loss of a natural inheritance in land.
+    source: { name: Agrarian Justice, url: "https://ushistory.org/PAINE/agrarian/agrarian1.htm" }
+  - year: 1970
+    title: A guaranteed income passes the House
+    text: Nixon's Family Assistance Plan passed the House on April 16 and then stalled in the Senate Finance Committee.
+    source: { name: The American Presidency Project, url: "https://www.presidency.ucsb.edu/documents/statement-urging-senate-action-the-family-assistance-bill" }
+  - year: 1976
+    title: Alaska creates a Permanent Fund
+    text: Voters amend the state constitution to save part of its oil money in a permanent fund.
+    source: { name: Alaska Department of Revenue, url: "https://pfd.alaska.gov/Division-Info/Historical-Timeline" }
+  - year: 1982
+    title: Alaska pays its first dividend
+    text: The first dividend was $1,000 per eligible resident. Checks went out on June 14.
+    source: { name: Alaska Department of Revenue, url: "https://pfd.alaska.gov/Division-Info/Historical-Timeline" }
+  - year: 2017
+    title: Finland tests a basic income
+    text: A two-year trial pays 2,000 unemployed people 560 euros a month with no conditions.
+    source: { name: Finland Ministry of Social Affairs and Health, url: "https://stm.fi/en/-/perustulokokeilun-tulokset-tyollisyysvaikutukset-vahaisia-toimeentulo-ja-psyykkinen-terveys-koettiin-paremmaksi" }
+  - year: 2019
+    title: Stockton starts paying $500 a month
+    text: A city pilot gives 125 residents unconditional monthly cash.
+    source: { name: PBS NewsHour, url: "https://www.pbs.org/newshour/economy/employment-rose-among-those-in-free-money-experiment-study-shows" }
+  - year: 2020
+    title: The first pandemic checks go out
+    text: Three rounds in 2020 and 2021 ($1,200, $600 and $1,400 per adult) showed the government can send money to most households quickly.
+    source: { name: Pandemic Response Accountability Committee, url: "https://www.pandemicoversight.gov/news/articles/update-three-rounds-stimulus-checks-see-how-many-went-out-and-how-much" }
+  - year: 2025
+    title: A county makes guaranteed income permanent
+    text: Cook County, Illinois puts its program into the standing budget, the first county to do so.
+    source: { name: Economic Security Project, url: "https://economicsecurityproject.org/news/cook-county-becomes-first-government-body-in-nation-to-make-guaranteed-income-permanent/" }
+  - year: 2026
+    title: An AI sovereign wealth fund bill is introduced
+    text: S. 4825 proposes a fund that would pay a yearly dividend to everyone in the US. It was sent to the Senate Finance Committee.
+    source: { name: Sen. Sanders press release, url: "https://www.sanders.senate.gov/press-releases/news-sanders-introduces-legislation-to-create-7-trillion-ai-sovereign-wealth-fund/" }
+
+glossary:
+  - { term: Readiness, def: "A 0 to 100 score for how close the US looks to paying an AI dividend. It is a weighted mix of six sub-indices, not a probability." }
+  - { term: Sub-index, def: "One of the six ingredients of readiness, such as labor dislocation or public opinion. Each is the average of its inputs." }
+  - { term: Weight, def: "How much a sub-index counts toward readiness. The weights are in a public file anyone can fork." }
+  - { term: Anchor, def: "The raw value that scores 0 or 100 for an input. For example, the unemployment input scores 100 at the level chosen as trigger pulled." }
+  - { term: Projected date, def: "The model's date for the first federal check. Higher readiness pulls it earlier. It is a formula, not a prediction market." }
+  - { term: Band, def: "The plus or minus range around the projected date. It is wider when readiness is low." }
+  - { term: Confidence, def: "A figure that rises with readiness and with the share of data sources that answered." }
+  - { term: Stale, def: "A value carried over from an earlier day because its source did not answer." }
+  - { term: Snapshot, def: "The saved set of every input and score for one day. Old snapshots are never rewritten." }
+  - { term: Sovereign wealth fund, def: "A fund owned by a government that invests in assets and can pay out returns." }
+  - { term: Payout rate, def: "The share of a fund paid out each year. A $100 fund at 5% pays $5." }
+  - { term: Committee, def: "A small group in Congress that reviews a bill before the full chamber can vote on it." }
+  - { term: Co-sponsor, def: "A member of Congress who signs on to support a bill introduced by someone else." }
+  - { term: Capex, def: "Capital expenditure: money a company spends on long-lived things such as data centers and chips." }
+
+# Plain-language note for each input, keyed by metric id. No numbers here: the
+# scale under each card is drawn from index/normalize.ts.
+metrics:
+  labor.unemployment_rate: The share of people who want work, are looking and do not have it. If AI removes jobs faster than new ones appear, this rises.
+  labor.payrolls_3mo_avg_change: How many jobs employers added or cut per month, averaged over three months to smooth noise. Shrinking payrolls are the clearest sign of trouble.
+  labor.white_collar_openings_yoy: The change from a year ago in open jobs in professional and business services. Offices stop hiring before they start firing.
+  labor.ai_layoffs_ttm: Job cuts where the employer named AI as a reason, over the last twelve months.
+  labor.ai_layoffs_ytd: The same count since January. Shown for context and not scored.
+  politics.bills_with_committee_movement: Watched federal bills that got past being filed, with a hearing, markup or vote.
+  politics.cosponsors_total: How many members of Congress have signed on to the watched bills.
+  politics.ai_executive_actions_12mo: Presidential documents about AI in the last year. A sign the White House is paying attention.
+  opinion.ubi_support_pct: The average of national polls asking whether people support a basic income.
+  corporate.equity_pipeline_usd: AI company equity proposed for a public fund, discounted by how firm each proposal is.
+  corporate.equity_commitments_usd: Only the binding part of that equity. Shown for context and not scored.
+  corporate.capex_headcount_gap_pp: How much faster AI firms are growing spending on machines than on people.
+  precedent.permanent_programs: Cash programs written into law or a standing budget, not temporary pilots.
+  precedent.cash_disbursed_usd: Total cash paid out by guaranteed-income programs, a sign of how much has been tried.
+  precedent.recipients: Total people who have received guaranteed income.
+  fiscal.deficit_pct_gdp: How much more the government spends than it takes in, relative to the economy.
+  fiscal.interest_pct_receipts: The share of federal revenue that goes to interest on the debt.
+  markets.passage_probability: What bettors on a prediction market think the odds of household checks are. Recorded to check the model against, never scored.
+
+subIndices:
+  labor_dislocation: Is AI actually costing people jobs? This is the pressure that would force action.
+  political_momentum: Is Congress or the White House doing anything about it?
+  public_opinion: Do voters want a basic income?
+  corporate_equity: Are AI companies offering a share of their value to the public?
+  precedent: Has the US already tried paying people cash, and did any of it stick?
+  fiscal_pressure: How stretched is the federal budget?

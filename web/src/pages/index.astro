@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import Breakdown from '../components/Breakdown.astro';
+import History from '../components/History.astro';
 import Dial from '../components/Dial.astro';
 import GapChart from '../components/GapChart.astro';
 import SubIndex from '../components/SubIndex.tsx';
@@ -14,12 +16,23 @@ import { leadFund, leadPlan, salaryFund, shortfall } from '../lib/payoutFacts.ts
 import { fmtNumber } from '../lib/format.ts';
 import { cuts, cutsLabel, description, gapCopy, moved, movedLabel, title } from '../lib/headline.ts';
 import { normalize } from '../../../index/normalize.ts';
+import learnText from '../content/learn.yaml?raw';
+import { parseLearn } from '../lib/learn.ts';
+import { transformOf } from '../lib/sim.ts';
+import { quarterOf } from '../../../index/model.ts';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const method = (hash = '') => `${base}/method${hash}`;
 const snapUrl = snapshotUrl(latest);
 const siteRoot = `${(Astro.site?.toString() ?? '').replace(/\/$/, '')}${base}`;
 
+const learn = parseLearn(learnText);
+const explainFor = (id: string, unit: string) => {
+  const text = learn.metrics[id];
+  if (!text) return undefined;
+  const t = transformOf(id);
+  return { text, zero: fmtNumber(t.kind === 'log' ? 0 : t.at0, unit), full: fmtNumber(t.at100, unit) };
+};
 const subKeys = Object.keys(weights.subIndices);
 const metricsFor = (key: string | null) =>
   latest.metrics.filter((m) => (key === null ? weights.metrics[m.metricId] === null : weights.metrics[m.metricId] === key));
@@ -67,15 +80,9 @@ const projectionWindow = currentProjection.window;
     </p>
   </section>
 
-  <div class="wire" aria-label="Latest changes and upstream records">
-    <div class="wire-track">
-      {[0, 1].map((copy) => wire.map((w) => (
-        <span class="wire-item" aria-hidden={copy === 1 ? 'true' : undefined}>
-          <b>{w.date}</b>{w.href ? <a href={w.href} tabindex={copy === 1 ? -1 : undefined}>{w.text}</a> : w.text}
-        </span>
-      )))}
-    </div>
-  </div>
+  <nav class="toc" aria-label="On this page">
+    <a href="#breakdown">Why this score</a><a href="#history">History</a><a href="#metrics">All inputs</a><a href="#bills">Bills</a><a href="#status">Sources</a>
+  </nav>
 
   <section class="instrument">
     <div class="panel">
@@ -99,7 +106,7 @@ const projectionWindow = currentProjection.window;
       <GapChart pts={gapPts} />
       <div class="gap-facts">
         <div class="stat">
-          <div class="lbl">AI-attributed cuts, {cutsYtd ? cutsYtd.asOf.slice(0, 4) : 'last 12 mo'}</div>
+          <div class="lbl">AI-attributed cuts, {cutsYtd ? `${cutsYtd.asOf.slice(0, 4)}, estimated today` : 'last 12 mo'}</div>
           <div class="stat-value red" data-counter={cutsYtd ? JSON.stringify({ ytd: cutsYtd.value, asOf: cutsYtd.asOf }) : undefined}>
             {cutsShown?.value.toLocaleString('en-US') ?? '—'}
           </div>
@@ -129,6 +136,37 @@ const projectionWindow = currentProjection.window;
     </div>
   </section>
 
+  <section class="panel primer" aria-labelledby="primer-h">
+    <div class="panel-head"><h2 id="primer-h">New here? Three things to know</h2><a class="small" href={`${base}/learn`}>Full lessons</a></div>
+    <ol class="primer-steps">
+      <li>
+        <span class="primer-figure num">{latest.readiness.toFixed(1)}<small>/100</small></span>
+        <b>Readiness</b> is how close the US looks to paying an AI dividend. It mixes jobs, politics, polls, company pledges, past cash programs and the budget.
+      </li>
+      <li>
+        <span class="primer-figure num">{quarterOf(latest.projectedDate)}</span>
+        <b>Projected first check</b>, give or take {latest.bandMonths} months. It comes from a public formula, and a higher score pulls it earlier.
+      </li>
+      <li>
+        <span class="primer-figure num">{live}</span>
+        <b>Watched federal bill{live === 1 ? '' : 's'}</b>. Nothing is law yet. <a href={`${base}/play`}>Move the inputs yourself</a> to see what would change the date.
+      </li>
+    </ol>
+  </section>
+
+  <div class="wire" aria-label="Latest changes and upstream records">
+    <div class="wire-track">
+      {[0, 1].map((copy) => wire.map((w) => (
+        <span class="wire-item" aria-hidden={copy === 1 ? 'true' : undefined}>
+          <b>{w.date}</b>{w.href ? <a href={w.href} tabindex={copy === 1 ? -1 : undefined}>{w.text}</a> : w.text}
+        </span>
+      )))}
+    </div>
+  </div>
+
+  <Breakdown plain={learn.subIndices} />
+  <History />
+
   <section class="panel">
     <div class="gap-row">
       <div>
@@ -143,7 +181,7 @@ const projectionWindow = currentProjection.window;
     <p class="small" style="margin:12px 0 0"><a href={`${base}/what-would-move-it`}>What would have to happen to move the score</a> · <a href={`${base}/calculator`}>What a dividend would actually pay you</a></p>
   </section>
 
-  <section class="groups">
+  <section class="groups" id="metrics">
     {groups.map((g) => (
       <div class="group">
         <div class="group-title"><b>{g.title}</b><span>{g.sub}</span></div>
@@ -157,6 +195,7 @@ const projectionWindow = currentProjection.window;
                 metricCount={metricsFor(k).length}
                 citeHref={snapUrl}
                 methodHref={method(`#${k}`)}
+                plain={learn.subIndices[k]}
               />
             </div>
           ))}
@@ -170,7 +209,7 @@ const projectionWindow = currentProjection.window;
       <div class="group-title"><b>{weights.subIndices[k]?.label}</b><span>{metricsFor(k).length} input{metricsFor(k).length === 1 ? "" : "s"}</span></div>
       <div class="grid metrics">
         {metricsFor(k).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={normalize(m.metricId, m.value)} history={series((s) => metric(s, m.metricId)?.value)} />
+          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={normalize(m.metricId, m.value)} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
         ))}
       </div>
     </section>
@@ -178,7 +217,7 @@ const projectionWindow = currentProjection.window;
 
   <section>
     <div class="panel">
-      <div class="panel-head"><h2>Federal bills</h2><a class="small" href={fileUrl('sources/watchlist.yaml')}>watchlist</a></div>
+      <div class="panel-head" id="bills"><h2>Federal bills</h2><a class="small" href={fileUrl('sources/watchlist.yaml')}>watchlist</a></div>
       <div class="table-wrap">
         <table class="table">
           <thead><tr><th>Latest</th><th>Bill</th><th>Co-sp.</th><th>Status</th><th>Source</th></tr></thead>
@@ -229,7 +268,7 @@ const projectionWindow = currentProjection.window;
       <div class="group-title"><b>Calibration, unscored</b><span>recorded to check our projection against, never added to the index</span></div>
       <div class="grid metrics">
         {metricsFor(null).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={null} history={series((s) => metric(s, m.metricId)?.value)} />
+          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={null} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
         ))}
       </div>
     </section>
@@ -247,31 +286,45 @@ const projectionWindow = currentProjection.window;
   <section class="two-col">
     <div class="panel">
       <div class="panel-head"><h2>Open predictions</h2><SourceCite href={fileUrl('predictions/ledger.json')} name="ledger" /></div>
-      <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Made</th><th>Claim</th><th>Conf.</th></tr></thead>
-        <tbody>
-          {openPredictions.map((p) => (
-            <tr class={p.kind === 'projection' && p !== currentProjection ? 'superseded' : ''}>
-              <td class="num nowrap">{p.madeOn}{p.revision ? ` r${p.revision}` : ''}</td>
-              <td>
-                {p.claim}
-                <div class="small muted">
-                  {p.kind === 'manual' ? `Written by hand, weights ${p.weightsVersion}.`
-                    : p === currentProjection ? `Current projection, weights ${p.weightsVersion}. This is what the dial shows.`
-                    : `Superseded by a later projection (weights ${p.weightsVersion} at the time). Kept and still graded.`}
-                </div>
-              </td>
-              <td class="num">{Math.round(p.confidence * 100)}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+      {[
+        { rows: openPredictions.filter((p) => p.kind !== 'projection' || p === currentProjection), folded: false },
+        { rows: openPredictions.filter((p) => p.kind === 'projection' && p !== currentProjection), folded: true },
+      ].map(({ rows, folded }) => {
+        const table = (
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Made</th><th>Claim</th><th>Conf.</th></tr></thead>
+              <tbody>
+                {rows.map((p) => (
+                  <tr class={folded ? 'superseded' : ''}>
+                    <td class="num nowrap">{p.madeOn}{p.revision ? ` r${p.revision}` : ''}</td>
+                    <td>
+                      {p.claim}
+                      <div class="small muted">
+                        {p.kind === 'manual' ? `Written by hand, weights ${p.weightsVersion}.`
+                          : p === currentProjection ? `Current projection, weights ${p.weightsVersion}. This is what the dial shows.`
+                          : `Superseded by a later projection (weights ${p.weightsVersion} at the time). Kept and still graded.`}
+                      </div>
+                    </td>
+                    <td class="num">{Math.round(p.confidence * 100)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+        if (!folded) return table;
+        return rows.length > 0 && (
+          <details class="explain">
+            <summary>{rows.length} earlier projection{rows.length === 1 ? '' : 's'}, kept and still graded</summary>
+            {table}
+          </details>
+        );
+      })}
       <p class="small muted" style="margin-top:8px">Every projection is logged and graded. <a href={fileUrl('SCOREBOARD.md')}>Scoreboard</a>.</p>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>Source status, this snapshot</h2><SourceCite href={snapUrl} name={`${latest.date} r${latest.revision}`} /></div>
+      <div class="panel-head" id="status"><h2>Source status, this snapshot</h2><SourceCite href={snapUrl} name={`${latest.date} r${latest.revision}`} /></div>
       <div class="status">
         {latest.sourcesOk.map((s) => <span class="ok">● {s}</span>)}
         {latest.sourcesFailed.map((s) => <span class="bad" title={latest.sourceErrors[s]}>● {s} failed</span>)}

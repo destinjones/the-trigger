@@ -1,0 +1,238 @@
+---
+import Base from '../layouts/Base.astro';
+import SourceCite from '../components/SourceCite.tsx';
+import { parse } from 'yaml';
+import learnText from '../content/learn.yaml?raw';
+import payoutsText from '../../../sources/curated/payouts.yaml?raw';
+import { perPersonPerYear, type Plan, type Population } from '../../../index/payouts.ts';
+import { parseLearn } from '../lib/learn.ts';
+import { fileUrl, latest, metric, snapshotUrl, weights } from '../lib/data.ts';
+const monthly = (v: number) => Math.round(v / 12);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const learn = parseLearn(learnText);
+
+// Quiz answers that depend on data are computed, never typed.
+const payouts = parse(payoutsText) as { population: Population; plans: (Plan & { sourceName: string; sourceUrl: string })[] };
+const s4825 = payouts.plans.find((p) => p.id === 's4825');
+const perYear = s4825 ? Math.round(perPersonPerYear(s4825, payouts.population)) : null;
+const top = Object.entries(latest.subIndices)
+  .filter((e): e is [string, number] => e[1] !== null)
+  .sort((a, b) => b[1] - a[1]);
+const poll = metric(latest, 'opinion.ubi_support_pct');
+const money = (v: number) => `$${v.toLocaleString('en-US')}`;
+
+interface Question { q: string; choices: string[]; answer: number; why: string; source: { name: string; url: string } }
+const src = (i: number) => learn.timeline.find((t) => t.year === i)!.source;
+const lessonSrc = (id: string, i = 0) => learn.lessons.find((l) => l.id === id)!.sources![i]!;
+const questions: Question[] = [
+  { q: 'When did Alaska pay its first dividend?', choices: ['1959', '1982', '2008'], answer: 1, why: 'The first $1,000 checks went out in 1982, six years after voters created the fund.', source: src(1982) },
+  { q: 'In Stockton’s first year, what happened to full-time work among people getting $500 a month?', choices: ['It fell', 'It stayed flat', 'It rose'], answer: 2, why: 'It rose from 28% to 40%. The control group went from 32% to 37%.', source: lessonSrc('research', 0) },
+  { q: 'In a larger three-year study of $1,000 a month, how much did weekly work hours change?', choices: ['1 to 2 hours fewer', '15 hours fewer', 'No one worked less'], answer: 0, why: 'Recipients worked 1 to 2 hours less a week than the control group.', source: lessonSrc('research', 1) },
+  ...(perYear && s4825 ? [{ q: 'Roughly what would the largest bill we track pay each person in a year?', choices: [money(perYear), money(perYear * 12), money(perYear * 30)], answer: 0, why: `About ${money(perYear)}, using the sponsor's own fund size and payout rate.`, source: { name: s4825.sourceName, url: s4825.sourceUrl } }] : []),
+  ...(top.length > 2 ? [{
+    q: 'Which ingredient scores highest today?',
+    choices: [top[2]![0], top[0]![0], top[top.length - 1]![0]].map((k) => weights.subIndices[k]?.label ?? k),
+    answer: 1,
+    why: `${weights.subIndices[top[0]![0]]?.label}, at ${top[0]![1].toFixed(1)} out of 100.`,
+    source: { name: `snapshot ${latest.date}`, url: snapshotUrl(latest) },
+  }] : []),
+  ...(poll ? [{ q: 'What share of people support a basic income in the poll average?', choices: [`${(poll.value - 20).toFixed(1)}%`, `${(poll.value + 30).toFixed(1)}%`, `${poll.value.toFixed(1)}%`], answer: 2, why: `The average is ${poll.value.toFixed(1)}%.`, source: { name: poll.sourceName, url: poll.sourceUrl } }] : []),
+];
+---
+<Base title="Learn: The Trigger" description="Plain-language lessons on AI dividends: what they are, what studies found, how a bill becomes law, a history timeline, a glossary and a short quiz." page="learn">
+  <section class="headline">
+    <h1>Understand it in ten minutes. <span>Then argue with it.</span></h1>
+    <p class="lede">Short lessons, a timeline, a glossary and a quiz. Every factual claim links to where it came from.</p>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <a href="#guess">Guess first</a><a href="#lessons">Lessons</a><a href="#timeline">Timeline</a><a href="#quiz">Quiz</a><a href="#glossary">Glossary</a>
+  </nav>
+
+  <section id="guess" class="panel">
+    <div class="panel-head"><h2>Guess first, then look</h2><span class="small muted">Drag, then reveal</span></div>
+    <div class="guesses">
+      {[
+        ...(perYear && s4825 ? [{ id: 'check', q: 'How much a month would each person get from the largest bill we track?', max: 2000, step: 5, unit: '$', answer: monthly(perYear), source: { name: s4825.sourceName, url: s4825.sourceUrl } }] : []),
+        { id: 'score', q: 'Out of 100, how ready does the US look today?', max: 100, step: 1, unit: '', answer: Math.round(latest.readiness), source: { name: `snapshot ${latest.date}`, url: snapshotUrl(latest) } },
+      ].map((g) => (
+        <div class="guess" data-answer={g.answer} data-unit={g.unit} data-max={g.max}>
+          <label for={`g-${g.id}`}>{g.q}</label>
+          <div class="sim-big num">{g.unit}<output>{Math.round(g.max / 2)}</output></div>
+          <input id={`g-${g.id}`} type="range" min="0" max={g.max} step={g.step} value={Math.round(g.max / 2)} disabled />
+          <button type="button" class="btn" hidden>Reveal</button>
+          <details class="answer">
+            <summary>Show answer</summary>
+            <p><span class="num accent">{g.unit}{g.answer}</span> <span class="verdict" role="status"></span> <SourceCite href={g.source.url} name={g.source.name} /></p>
+          </details>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="lessons" class="panel">
+    <div class="panel-head"><h2>Lessons</h2><span class="small muted" id="read-count" aria-live="polite">{learn.lessons.length} lessons</span></div>
+    <progress id="read-bar" max={learn.lessons.length} value="0" aria-label="Lessons read"></progress>
+    <div class="lesson-grid">
+    {learn.lessons.map((l) => (
+      <details class="lesson" id={l.id} data-lesson={l.id}>
+        <summary><span class="lesson-title">{l.title}</span><span class="small muted">{l.summary}</span></summary>
+        <div class="lesson-body">
+          {l.body.map((p) => <p>{p}</p>)}
+          {l.id === 'bills' && latest.bills.length > 0 && (
+            <ul class="bill-stages">
+              {latest.bills.map((b) => (
+                <li><a href={b.sourceUrl} target="_blank" rel="noopener">{b.title}</a><span class="small muted">Now: {b.status}</span></li>
+              ))}
+            </ul>
+          )}
+          {l.sources && <div class="cites">{l.sources.map((s) => <SourceCite href={s.url} name={s.name} />)}</div>}
+          {l.try && <p><a href={`${base}/${l.try.href}`}>{l.try.text}</a></p>}
+        </div>
+      </details>
+    ))}
+    </div>
+  </section>
+
+  <section id="timeline" class="panel">
+    <div class="panel-head"><h2>The idea, 1797 to now</h2><span class="small muted">Select a year</span></div>
+    <ol class="timeline">
+      {learn.timeline.map((t, i) => (
+        <li>
+          <details name="timeline" open={i === learn.timeline.length - 1}>
+            <summary><span class="num accent">{t.year}</span> {t.title}</summary>
+            <p>{t.text}</p>
+            <SourceCite href={t.source.url} name={t.source.name} />
+          </details>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="quiz" class="panel">
+    <div class="panel-head"><h2>Check yourself</h2><span class="small muted" id="score" aria-live="polite">{questions.length} questions</span></div>
+    <ol class="quiz">
+      {questions.map((q) => (
+        <li class="question" data-answer={q.answer}>
+          <p class="q">{q.q}</p>
+          <div class="chips">
+            {q.choices.map((c, i) => <button type="button" class="chip" data-choice={i} hidden>{c}</button>)}
+          </div>
+          <noscript><p class="small muted">{q.choices.join(' / ')}</p></noscript>
+          <details class="answer">
+            <summary>Show answer</summary>
+            <p>{q.why} <SourceCite href={q.source.url} name={q.source.name} /></p>
+          </details>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section id="glossary" class="panel">
+    <div class="panel-head">
+      <h2>Glossary</h2>
+      <label class="small muted">Filter <input type="search" id="filter" autocomplete="off" /></label>
+    </div>
+    <dl class="glossary">
+      {learn.glossary.map((g) => (
+        <div class="term"><dt>{g.term}</dt><dd>{g.def}</dd></div>
+      ))}
+    </dl>
+    <p class="small muted" id="no-terms" hidden>No term matches.</p>
+    <p class="small muted">Content: <a href={fileUrl('web/src/content/learn.yaml')}>learn.yaml</a>. Corrections welcome. Full formulas are on the <a href={`${base}/method`}>method page</a>.</p>
+  </section>
+</Base>
+
+<script>
+  // Lessons opened, remembered in this browser only.
+  const KEY = 'trigger:lessons-read';
+  const lessons = [...document.querySelectorAll<HTMLDetailsElement>('[data-lesson]')];
+  const count = document.getElementById('read-count');
+  let read = new Set<string>();
+  try { read = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]); } catch { /* storage blocked: count this visit only */ }
+  const paint = () => {
+    const n = lessons.filter((l) => read.has(l.dataset.lesson ?? '')).length;
+    lessons.forEach((l) => l.classList.toggle('read', read.has(l.dataset.lesson ?? '')));
+    if (count) count.textContent = `${n} of ${lessons.length} read`;
+    const bar = document.getElementById('read-bar') as HTMLProgressElement | null;
+    if (bar) bar.value = n;
+  };
+  lessons.forEach((l) => l.addEventListener('toggle', () => {
+    if (!l.open) return;
+    read.add(l.dataset.lesson ?? '');
+    try { localStorage.setItem(KEY, JSON.stringify([...read])); } catch { /* not saved */ }
+    paint();
+  }));
+  paint();
+
+  // A link to a lesson opens it.
+  const openTarget = () => {
+    const el = document.getElementById(location.hash.slice(1));
+    if (el instanceof HTMLDetailsElement) el.open = true;
+  };
+  window.addEventListener('hashchange', openTarget);
+  openTarget();
+
+  document.querySelectorAll<HTMLElement>('.guess').forEach((g) => {
+    const input = g.querySelector('input');
+    const out = g.querySelector('output');
+    const button = g.querySelector('button');
+    if (!input || !out || !button) return;
+    input.disabled = false;
+    button.hidden = false;
+    input.addEventListener('input', () => { out.textContent = input.value; });
+    button.addEventListener('click', () => {
+      const answer = Number(g.dataset.answer);
+      const off = Math.abs(Number(input.value) - answer);
+      const verdict = g.querySelector('.verdict');
+      if (verdict) verdict.textContent = off <= Math.max(1, answer * 0.1) ? 'Very close.' : `You were ${g.dataset.unit}${off} ${Number(input.value) > answer ? 'high' : 'low'}.`;
+      const d = g.querySelector('details');
+      if (d) d.open = true;
+      // One guess each: the verdict stays true to what was guessed.
+      input.disabled = true;
+      button.hidden = true;
+    });
+  });
+
+  // Quiz: buttons appear only when script runs; "Show answer" works without it.
+  const questions = [...document.querySelectorAll<HTMLElement>('.question')];
+  const score = document.getElementById('score');
+  let right = 0;
+  let done = 0;
+  questions.forEach((q) => {
+    const buttons = [...q.querySelectorAll<HTMLButtonElement>('[data-choice]')];
+    buttons.forEach((b) => {
+      b.hidden = false;
+      b.addEventListener('click', () => {
+        if (b.getAttribute('aria-disabled')) return;
+        const answer = Number(q.dataset.answer);
+        const picked = Number(b.dataset.choice);
+        buttons.forEach((x) => {
+          x.setAttribute('aria-disabled', 'true');
+          if (Number(x.dataset.choice) === answer) { x.classList.add('right'); x.append(' (correct)'); }
+        });
+        if (picked !== answer) { b.classList.add('wrong'); b.append(' (your answer)'); }
+        else right += 1;
+        done += 1;
+        const details = q.querySelector<HTMLDetailsElement>('.answer');
+        if (details) details.open = true;
+        if (score) score.textContent = `${right} of ${done} right, ${questions.length - done} left`;
+      });
+    });
+  });
+
+  const filter = document.getElementById('filter') as HTMLInputElement | null;
+  const terms = [...document.querySelectorAll<HTMLElement>('.term')];
+  const none = document.getElementById('no-terms');
+  filter?.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    let shown = 0;
+    terms.forEach((t) => {
+      const hit = (t.textContent ?? '').toLowerCase().includes(q);
+      t.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    if (none) none.hidden = shown > 0;
+  });
+</script>

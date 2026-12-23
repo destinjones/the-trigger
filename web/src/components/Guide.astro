@@ -1,0 +1,65 @@
+---
+/**
+ * The floating guide: a round face, bottom right on wide screens, that answers
+ * how everything works. A <details>, so it opens without JavaScript. Every
+ * figure is computed from the model and the latest snapshot at build time.
+ */
+import { PROJECTION, quarterOf } from '../../../index/model.ts';
+import { fileUrl, latest, snapshotUrl, weights } from '../lib/data.ts';
+import SourceCite from './SourceCite.tsx';
+
+interface Props { page: string }
+const { page } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const mix = Object.values(weights.subIndices).map((d) => `${d.label.toLowerCase()} ${Math.round(d.weight * 100)}%`).join(', ');
+const items: { pages: string[]; q: string; a: string; go: { href: string; text: string } }[] = [
+  { pages: ['index'], q: `What does ${latest.readiness.toFixed(1)} mean?`, a: 'A weighted score from 0 to 100 of signs that the US is nearing an AI dividend. It is not a probability.', go: { href: `${base}/#breakdown`, text: 'Show what it is made of' } },
+  { pages: ['index', 'method'], q: 'What goes into the score?', a: `Six ingredients: ${mix}.`, go: { href: `${base}/method#weights`, text: 'Show the weights' } },
+  { pages: ['index', 'play', 'method'], q: 'How is one input scored?', a: 'Each input sits on a line between a value that scores 0 and one that scores 100. Cash paid and recipient counts use a log scale.', go: { href: `${base}/method#normalization`, text: 'Show the scales' } },
+  { pages: ['index', 'method'], q: 'Where does the date come from?', a: `${PROJECTION.anchorYear} minus ${PROJECTION.spanYears} years times readiness divided by 100, never earlier than today. It is a formula, not a fitted forecast. Today it gives ${quarterOf(latest.projectedDate)}.`, go: { href: `${base}/method#projection`, text: 'Show the formula' } },
+  { pages: ['index', 'play'], q: `What do ±${latest.bandMonths} months and ${Math.round(latest.confidence * 100)}% confidence mean?`, a: `The band is (100 minus readiness) times ${(PROJECTION.maxBandMonths / 100).toFixed(1)} months. Confidence is half readiness plus half the share of sources that answered (${latest.sourceCoveragePct}%), kept between ${PROJECTION.confidenceMin} and ${PROJECTION.confidenceMax}. Neither is a statistical error range.`, go: { href: `${base}/method#projection`, text: 'Show the method' } },
+  { pages: ['play'], q: 'What do the sliders change?', a: 'Only your own view. They rescore the index in your browser with the same code as the daily run. Copy link shares your settings.', go: { href: `${base}/play`, text: 'Open the sliders' } },
+  { pages: ['index', 'calculator'], q: 'How much would I get?', a: 'For a fund plan: fund size times payout rate, divided by the number of people. You can build your own fund.', go: { href: `${base}/calculator`, text: 'Open the calculator' } },
+  { pages: ['index'], q: 'Why is a bill marked dead?', a: 'It has had no recorded action for 180 days. The bill can still be in committee. All unpassed bills lapse when a Congress ends.', go: { href: `${base}/#bills`, text: 'Show the bills' } },
+  { pages: ['index'], q: 'What if a source stops answering?', a: 'Its last value is reused and marked stale. A sub-index with no data is dropped and the other weights are rescaled.', go: { href: `${base}/#status`, text: 'Show source status' } },
+  { pages: ['index', 'method', 'learn'], q: 'Can I disagree with it?', a: 'Yes. Copy the weights file to a new version and change it. The 0 and 100 values are in normalize.ts.', go: { href: fileUrl('CONTRIBUTING.md'), text: 'How to contribute' } },
+  { pages: ['learn'], q: 'Where do I start?', a: 'Open the first lesson, then try the quiz. What you have read is remembered in this browser only.', go: { href: `${base}/learn#dividend`, text: 'Open lesson one' } },
+];
+// Questions about the page you are on come first.
+const sorted = [...items].sort((a, b) => Number(b.pages.includes(page)) - Number(a.pages.includes(page)));
+---
+<details class="guide" id="guide">
+  <summary aria-label="Open the guide: how this works">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <line class="guide-stem" x1="24" y1="4" x2="24" y2="12" /><circle class="guide-lamp" cx="24" cy="4" r="3" />
+      <rect class="guide-face" x="6" y="12" width="36" height="30" rx="12" />
+      <circle class="guide-eye" cx="17" cy="25" r="3.5" /><circle class="guide-eye" cx="31" cy="25" r="3.5" />
+      <path class="guide-mouth" d="M17 33q7 5 14 0" />
+    </svg>
+    <span>How it works</span>
+  </summary>
+  <div class="guide-panel">
+    <h2>How this works</h2>
+    {sorted.map((i) => (
+      <details name="guide-q" class="guide-q">
+        <summary>{i.q}</summary>
+        <p>{i.a}</p>
+        <a href={i.go.href}>{i.go.text}</a>
+      </details>
+    ))}
+    <SourceCite href={snapshotUrl(latest)} name={`snapshot ${latest.date}, weights ${latest.weightsVersion}`} />
+  </div>
+</details>
+<script>
+  const guide = document.getElementById('guide') as HTMLDetailsElement | null;
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !guide?.open) return;
+    guide.open = false;
+    guide.querySelector('summary')?.focus();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (guide?.open && !guide.contains(e.target as Node)) guide.open = false;
+  });
+  // A "show me" link closes the panel so it does not cover what it points at.
+  guide?.querySelectorAll('.guide-q a').forEach((a) => a.addEventListener('click', () => { guide.open = false; }));
+</script>
