@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import FundBuilder from '../components/FundBuilder.tsx';
 import Calculator, { type CalcPlan } from '../components/Calculator.tsx';
 import SourceCite from '../components/SourceCite.tsx';
 import { parse } from 'yaml';
@@ -47,6 +48,13 @@ const description = `The largest AI dividend bill in Congress pays about $${Math
       <span class="num">{(pop.everyone / 1e6).toFixed(1)}M</span>{' '}<SourceCite href={pop.sourceUrl} name={pop.sourceName} asOf={String(pop.asOf instanceof Date ? pop.asOf.toISOString().slice(0, 10) : pop.asOf)} />.
       Children count where the plan includes them. Plans and figures: <a href={fileUrl('sources/curated/payouts.yaml')}>payouts.yaml</a>, reviewed {reviewed}.
     </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Build your own fund</h2><a class="small" href={fileUrl('index/payouts.ts')}>arithmetic</a></div>
+    <p class="small muted">Drag the sliders. A fund pays a share of its value each year, split across{' '}
+      <span class="num">{(pop.everyone / 1e6).toFixed(1)}M</span> residents. <SourceCite href={pop.sourceUrl} name={pop.sourceName} /></p>
+    <FundBuilder client:visible population={{ everyone: pop.everyone }} startFundUsd={leadFund ?? salaryFund} startRate={rate} />
   </section>
 
   <section class="contrast">

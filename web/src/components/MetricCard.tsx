@@ -9,9 +9,11 @@ export interface MetricCardProps {
   prior?: SourceResult;
   score: number | null;
   history: { date: string; value: number }[];
+  /** Plain-language note and scale shown under "What is this". */
+  explain?: { text: string; zero: string; full: string } | undefined;
 }
 
-export default function MetricCard({ metric: m, prior, score, history }: MetricCardProps) {
+export default function MetricCard({ metric: m, prior, score, history, explain }: MetricCardProps) {
   const delta = fmtDelta(m.value, prior?.value, m.unit);
   return (
     <article class={`card metric${m.stale ? ' is-stale' : ''}`}>
@@ -24,6 +26,18 @@ export default function MetricCard({ metric: m, prior, score, history }: MetricC
         {delta && <span class="metric-delta num" title="Change vs prior snapshot">{delta}</span>}
         <Sparkline points={history} />
       </div>
+      {explain && (
+        <details class="explain">
+          <summary>What is this?</summary>
+          <p>{explain.text}</p>
+          {score !== null && (
+            <>
+              <div class="scale" aria-hidden="true"><div class="scale-mark" style={{ left: `${score}%`, background: scoreColor(score) }} /></div>
+              <div class="scale-ends num"><span>0 at {explain.zero}</span><span>100 at {explain.full}</span></div>
+            </>
+          )}
+        </details>
+      )}
       {m.note && <p class="metric-note">{m.note}</p>}
       <footer>
         <SourceCite href={m.sourceUrl} name={m.sourceName} asOf={/-01$/.test(m.asOf) ? fmtMonth(m.asOf) : m.asOf} stale={m.stale} />

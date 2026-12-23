@@ -14,12 +14,23 @@ import { leadFund, leadPlan, salaryFund, shortfall } from '../lib/payoutFacts.ts
 import { fmtNumber } from '../lib/format.ts';
 import { cuts, cutsLabel, description, gapCopy, moved, movedLabel, title } from '../lib/headline.ts';
 import { normalize } from '../../../index/normalize.ts';
+import learnText from '../content/learn.yaml?raw';
+import { parseLearn } from '../lib/learn.ts';
+import { transformOf } from '../lib/sim.ts';
+import { quarterOf } from '../../../index/model.ts';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const method = (hash = '') => `${base}/method${hash}`;
 const snapUrl = snapshotUrl(latest);
 const siteRoot = `${(Astro.site?.toString() ?? '').replace(/\/$/, '')}${base}`;
 
+const learn = parseLearn(learnText);
+const explainFor = (id: string, unit: string) => {
+  const text = learn.metrics[id];
+  if (!text) return undefined;
+  const t = transformOf(id);
+  return { text, zero: fmtNumber(t.kind === 'log' ? 0 : t.at0, unit), full: fmtNumber(t.at100, unit) };
+};
 const subKeys = Object.keys(weights.subIndices);
 const metricsFor = (key: string | null) =>
   latest.metrics.filter((m) => (key === null ? weights.metrics[m.metricId] === null : weights.metrics[m.metricId] === key));
@@ -65,6 +76,24 @@ const projectionWindow = currentProjection.window;
       The Trigger tracks how close the US is to paying every citizen a dividend funded by AI.
       Every number is cited, every snapshot is in git, and every projection is graded in public.
     </p>
+  </section>
+
+  <section class="panel primer" aria-labelledby="primer-h">
+    <div class="panel-head"><h2 id="primer-h">New here? Three things to know</h2><a class="small" href={`${base}/learn`}>Full lessons</a></div>
+    <ol class="primer-steps">
+      <li>
+        <span class="primer-figure num">{latest.readiness.toFixed(1)}<small>/100</small></span>
+        <b>Readiness</b> is how close the US looks to paying an AI dividend. It mixes jobs, politics, polls, company pledges, past cash programs and the budget.
+      </li>
+      <li>
+        <span class="primer-figure num">{quarterOf(latest.projectedDate)}</span>
+        <b>Projected first check</b>, give or take {latest.bandMonths} months. It comes from a public formula, and a higher score pulls it earlier.
+      </li>
+      <li>
+        <span class="primer-figure num">{live}</span>
+        <b>Watched federal bill{live === 1 ? '' : 's'}</b>. Nothing is law yet. <a href={`${base}/play`}>Move the inputs yourself</a> to see what would change the date.
+      </li>
+    </ol>
   </section>
 
   <div class="wire" aria-label="Latest changes and upstream records">
@@ -157,6 +186,7 @@ const projectionWindow = currentProjection.window;
                 metricCount={metricsFor(k).length}
                 citeHref={snapUrl}
                 methodHref={method(`#${k}`)}
+                plain={learn.subIndices[k]}
               />
             </div>
           ))}
@@ -170,7 +200,7 @@ const projectionWindow = currentProjection.window;
       <div class="group-title"><b>{weights.subIndices[k]?.label}</b><span>{metricsFor(k).length} input{metricsFor(k).length === 1 ? "" : "s"}</span></div>
       <div class="grid metrics">
         {metricsFor(k).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={normalize(m.metricId, m.value)} history={series((s) => metric(s, m.metricId)?.value)} />
+          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={normalize(m.metricId, m.value)} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
         ))}
       </div>
     </section>
@@ -229,7 +259,7 @@ const projectionWindow = currentProjection.window;
       <div class="group-title"><b>Calibration, unscored</b><span>recorded to check our projection against, never added to the index</span></div>
       <div class="grid metrics">
         {metricsFor(null).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={null} history={series((s) => metric(s, m.metricId)?.value)} />
+          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={null} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
         ))}
       </div>
     </section>

@@ -29,7 +29,7 @@ The snapshot job commits with `GITHUB_TOKEN`, and GitHub never starts a push wor
 - `sources/` one module per source implementing `Source` from `_types.ts`; register in `sources/index.ts`. Use `ctx.http` (never global fetch) so runs can be recorded/replayed, and `ctx.today` (never the clock).
 - `sources/curated/*.yaml` hand-maintained values with deep links; fail when `reviewedOn` is older than `maxAgeDays`.
 - `scripts/lib/run.ts` runner: isolates failures, carries last values forward with `stale: true`.
-- `web/` Astro + Preact components. Only `Calculator` hydrates (`client:load`). The dial's today-marker, the YTD counters, and the wire are small inline scripts over complete build-time HTML. `pnpm check-site` (after build) fails if any page renders a different snapshot than the newest data file.
+- `web/` Astro + Preact components. `Calculator`, `FundBuilder` (calculator page) and `Simulator` (/play) hydrate; keep every other page static. Teaching content is `web/src/content/learn.yaml`, and every factual claim there needs an https source. The dial's today-marker, the YTD counters, and the wire are small inline scripts over complete build-time HTML. `pnpm check-site` (after build) fails if any page renders a different snapshot than the newest data file.
 - `fixtures/cassettes/` recorded upstream responses for tests.
 
 ## Adding a source

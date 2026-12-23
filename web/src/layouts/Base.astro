@@ -10,7 +10,7 @@ import { REPO_URL, latest, weightsPath } from '../lib/data.ts';
 interface Props {
   title: string;
   description: string;
-  page: 'index' | 'method' | 'calculator' | 'log' | 'move' | 'map' | 'data' | 'other';
+  page: 'index' | 'method' | 'calculator' | 'log' | 'learn' | 'play' | 'move' | 'map' | 'data' | 'other';
 }
 const { title, description, page } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -53,6 +53,8 @@ const ogImage = `${site}${base}/og.png`;
         <span class="snap">snapshot {latest.date} r{latest.revision}</span>
         <nav>
           <a href={`${base}/`} aria-current={page === 'index' ? 'page' : undefined}>Tracker</a>
+          <a href={`${base}/learn`} aria-current={page === 'learn' ? 'page' : undefined}>Learn</a>
+          <a href={`${base}/play`} aria-current={page === 'play' ? 'page' : undefined}>Try it</a>
           <a href={`${base}/calculator`} aria-current={page === 'calculator' ? 'page' : undefined}>What you'd get</a>
           <a href={`${base}/what-would-move-it`} aria-current={page === 'move' ? 'page' : undefined}>What would move it</a>
           <a href={`${base}/log`} aria-current={page === 'log' ? 'page' : undefined}>What moved</a>
