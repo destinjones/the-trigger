@@ -4,7 +4,7 @@ import type { Weights } from '../../../index/model.ts';
 import { applyChanges, type MetricChange } from '../../../index/scenarios.ts';
 import { quarterOf } from '../../../index/model.ts';
 import { fmtNumber, scoreColor } from '../lib/format.ts';
-import { decodeValues, encodeValues, fromPosition, rangeFor, simulate, toPosition, transformOf, STEPS, type Values } from '../lib/sim.ts';
+import { decodeValues, encodeValues, fromPosition, rangeFor, simulate, snap, stepFor, toPosition, transformOf, STEPS, type Values } from '../lib/sim.ts';
 import SourceCite from './SourceCite.tsx';
 
 /**
@@ -25,11 +25,17 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
   const [values, setValues] = useState<Values>({});
   const [copied, setCopied] = useState(false);
   const scored = metrics.filter((m) => weights.metrics[m.metricId]);
-  const known = new Set(scored.map((m) => m.metricId));
+  const known = new Map(scored.map((m) => [m.metricId, { current: m.value, unit: m.unit }]));
+  // Controls stay disabled in the server render, so nothing looks live without JavaScript.
+  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState('');
 
   useEffect(() => {
-    const fromLink = decodeValues(window.location.hash, known);
-    if (Object.keys(fromLink).length) setValues(fromLink);
+    const read = () => setValues(decodeValues(window.location.hash, known));
+    read();
+    setReady(true);
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
   }, []);
 
   const update = (next: Values) => {
@@ -43,6 +49,13 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
   const sim = simulate(metrics, values, weights, coveragePct, date);
   const delta = sim.readiness - now.readiness;
   const changedCount = Object.keys(values).length;
+
+  // Announce once the slider settles, not on every step.
+  useEffect(() => {
+    if (!ready) return;
+    const id = setTimeout(() => setStatus(`Readiness ${sim.readiness.toFixed(1)}, first check ${quarterOf(sim.projectedDate)}`), 600);
+    return () => clearTimeout(id);
+  }, [sim.readiness, sim.projectedDate]);
 
   const applyEvent = (changes: MetricChange[]) => {
     const current = metrics.map((m) => ({ ...m, value: values[m.metricId] ?? m.value }));
@@ -61,7 +74,9 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
 
   return (
     <div class="sim">
-      <div class="sim-readout panel" aria-live="polite">
+      <p class="sr-only" role="status">{status}</p>
+      <div class="sim-side">
+      <div class="sim-readout panel">
         <div>
           <div class="lbl">Readiness</div>
           <div class="sim-big num" style={{ color: scoreColor(sim.readiness) }}>{sim.readiness.toFixed(1)}</div>
@@ -87,11 +102,13 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
         <div class="lbl">Start with an event</div>
         <div class="chips">
           {events.map((e) => (
-            <button type="button" class="chip" key={e.id} onClick={() => applyEvent(e.changes)}>{e.event}</button>
+            <button type="button" class="chip" disabled={!ready} key={e.id} onClick={() => applyEvent(e.changes)}>{e.event}</button>
           ))}
         </div>
       </div>
+      </div>
 
+      <div class="sim-main">
       {Object.entries(weights.subIndices).map(([key, def]) => {
         const rows = scored.filter((m) => weights.metrics[m.metricId] === key);
         if (rows.length === 0) return null;
@@ -114,20 +131,24 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
                 <div class="sim-row" key={m.metricId}>
                   <div class="sim-row-head">
                     <label for={id}>{m.label ?? m.metricId}</label>
-                    <span class={`num${v !== m.value ? ' amber' : ''}`}>{fmtNumber(v, m.unit)}</span>
+                    <span class={`num${v !== m.value ? ' accent' : ''}`}>{fmtNumber(v, m.unit)}</span>
                   </div>
                   <input
                     id={id}
                     type="range"
-                    min={0}
-                    max={STEPS}
-                    value={toPosition(r, v)}
+                    disabled={!ready}
+                    min={r.log ? 0 : r.min}
+                    max={r.log ? STEPS : r.max}
+                    step={r.log ? 1 : stepFor(m.unit)}
+                    value={r.log ? toPosition(r, v) : v}
                     aria-valuetext={fmtNumber(v, m.unit)}
                     onInput={(ev) => {
-                      const picked = fromPosition(r, Number((ev.currentTarget as HTMLInputElement).value));
+                      const raw = Number((ev.currentTarget as HTMLInputElement).value);
+                      const picked = snap(r, m.unit, r.log ? fromPosition(r, raw) : raw);
                       const rest = Object.fromEntries(Object.entries(values).filter(([k]) => k !== m.metricId));
                       // Back on today's value means unchanged.
-                      update(toPosition(r, picked) === toPosition(r, m.value) ? rest : { ...rest, [m.metricId]: picked });
+                      const same = r.log ? toPosition(r, picked) === toPosition(r, m.value) : picked === snap(r, m.unit, m.value);
+                      update(same ? rest : { ...rest, [m.metricId]: picked });
                     }}
                   />
                   <p class="small muted">
@@ -140,6 +161,7 @@ export default function Simulator({ metrics, weights, coveragePct, date, events,
           </fieldset>
         );
       })}
+      </div>
     </div>
   );
 }

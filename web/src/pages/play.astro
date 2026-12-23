@@ -24,6 +24,7 @@ const learn = parseLearn(learnText);
       It shows what the formula does, not how likely anything is.
     </p>
   </section>
+  <noscript><p class="panel">The sliders need JavaScript. The numbers shown are today’s.</p></noscript>
   <Simulator client:load metrics={latest.metrics} weights={weights} coveragePct={latest.sourceCoveragePct} date={latest.date} events={usable} explain={learn.metrics} />
   <p class="small muted">
     Starting values: <SourceCite href={snapshotUrl(latest)} name={`snapshot ${latest.date} r${latest.revision}, weights ${latest.weightsVersion}`} />.

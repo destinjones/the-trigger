@@ -29,15 +29,15 @@ const salaryFund = fundNeeded(1000, rate, pop);
 const leadFund = lead.kind === 'fund' ? lead.fundUsd : null;
 const reviewed = file.reviewedOn instanceof Date ? file.reviewedOn.toISOString().slice(0, 10) : String(file.reviewedOn);
 const title = 'What would you actually get: The Trigger';
-const description = `The largest AI dividend bill in Congress pays about $${Math.round(leadPerson / 12)} a month per person. A household of two: $${Math.round(leadCouple)}. Every figure cited.`;
+const description = `The largest AI dividend bill we track pays about $${Math.round(leadPerson / 12)} a month per person. A household of two: $${Math.round(leadCouple)}. Every figure cited.`;
 ---
 <Base title={title} description={description} page="calculator">
   <section class="headline">
     <h1>What would you actually get? <span>About ${Math.round(leadPerson / 12)} a month.</span></h1>
     <p class="lede">
-      "AI dividend" sounds like a salary. The largest plan in Congress, {lead.name.split(',')[0]}, pays about{' '}
+      "AI dividend" sounds like a salary. The largest plan we track, {lead.name.split(',')[0]}, pays about{' '}
       <span class="num">${Math.round(leadPerson).toLocaleString('en-US')}</span> a year per person, by its sponsor's own numbers.
-      Enter your household to see every plan on the table.
+      Enter your household to see each plan we track.
     </p>
   </section>
 
@@ -54,12 +54,13 @@ const description = `The largest AI dividend bill in Congress pays about $${Math
     <div class="panel-head"><h2>Build your own fund</h2><a class="small" href={fileUrl('index/payouts.ts')}>arithmetic</a></div>
     <p class="small muted">Drag the sliders. A fund pays a share of its value each year, split across{' '}
       <span class="num">{(pop.everyone / 1e6).toFixed(1)}M</span> residents. <SourceCite href={pop.sourceUrl} name={pop.sourceName} /></p>
+    <noscript><p class="small muted">The sliders need JavaScript.</p></noscript>
     <FundBuilder client:visible population={{ everyone: pop.everyone }} startFundUsd={leadFund ?? salaryFund} startRate={rate} />
   </section>
 
   <section class="contrast">
     <div class="panel contrast-cell">
-      <div class="contrast-value num amber">${Math.round(leadPerson / 12)}</div>
+      <div class="contrast-value num accent">${Math.round(leadPerson / 12)}</div>
       <div class="contrast-label">per person per month under {lead.name.split(',')[0]}, if it passed as written</div>
       <SourceCite href={lead.sourceUrl} name={lead.sourceName} />
     </div>

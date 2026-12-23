@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-500.css';
 import '../styles/global.css';
+import Guide from '../components/Guide.astro';
 import { REPO_URL, latest, weightsPath } from '../lib/data.ts';
 
 interface Props {
@@ -43,7 +44,7 @@ const ogImage = `${site}${base}/og.png`;
     <meta name="twitter:image" content={ogImage} />
     <link rel="alternate" type="application/rss+xml" title="The Trigger: what moved" href={`${site}${base}/rss.xml`} />
     <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
-    <meta name="theme-color" content="#06080b" />
+    <meta name="theme-color" content="#0d1020" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -63,6 +64,7 @@ const ogImage = `${site}${base}/og.png`;
         </nav>
       </div>
     </header>
+    <Guide page={page} />
     <slot name="wire" />
     <main class="wrap" id="main">
       <slot />

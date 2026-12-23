@@ -19,7 +19,7 @@ export default function MetricCard({ metric: m, prior, score, history, explain }
     <article class={`card metric${m.stale ? ' is-stale' : ''}`}>
       <header class="metric-head">
         <span class="metric-label">{m.label ?? m.metricId}</span>
-        {score !== null && <span class="metric-score num" style={{ color: scoreColor(score) }} title="Normalized 0–100 score">{score.toFixed(0)}</span>}
+        {score !== null && <span class="metric-score num" style={{ color: scoreColor(score) }} title="Normalized 0–100 score">score {score.toFixed(0)}/100</span>}
       </header>
       <div class="metric-row">
         <span class="metric-value num">{fmtNumber(m.value, m.unit)}</span>

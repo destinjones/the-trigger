@@ -26,6 +26,21 @@ export function rangeFor(metricId: string, current: number): Range {
   return { min: Math.min(t.at0, t.at100, current), max: Math.max(t.at0, t.at100, current), log: false };
 }
 
+/** Slider step in the metric's own unit. Arrow keys move by exactly this much. */
+export function stepFor(unit: string): number {
+  if (unit === 'USD') return 100_000_000;
+  if (unit === 'jobs') return 1000;
+  if (unit.includes('%') || unit === 'pp') return 0.1;
+  return 1;
+}
+
+/** Keep a value on the step grid and inside the slider range. */
+export function snap(r: Range, unit: string, value: number): number {
+  const step = r.log ? 1 : stepFor(unit);
+  const v = Math.round(value / step) * step;
+  return Math.min(r.max, Math.max(r.min, Math.round(v * 10) / 10));
+}
+
 export function toPosition(r: Range, value: number): number {
   const f = r.log
     ? Math.log10(1 + Math.max(0, value)) / Math.log10(1 + r.max)
@@ -57,13 +72,14 @@ export function encodeValues(values: Values): string {
   return Object.entries(values).map(([k, v]) => `${k}:${v}`).join(',');
 }
 
-/** Ignores anything that is not a known metric with a finite number. */
-export function decodeValues(hash: string, known: ReadonlySet<string>): Values {
+/** Ignores unknown metrics and non-numbers, and clamps the rest to the slider. */
+export function decodeValues(hash: string, known: ReadonlyMap<string, { current: number; unit: string }>): Values {
   const out: Values = {};
   for (const part of hash.replace(/^#/, '').split(',')) {
     const [id, raw] = part.split(':');
     const v = Number(raw);
-    if (id && raw && known.has(id) && Number.isFinite(v)) out[id] = v;
+    const m = id ? known.get(id) : undefined;
+    if (id && raw && m && Number.isFinite(v)) out[id] = snap(rangeFor(id, m.current), m.unit, v);
   }
   return out;
 }

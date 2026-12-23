@@ -135,7 +135,7 @@ export const TRANSFORMS: Readonly<Record<string, Transform>> = {
   // ── Public opinion ───────────────────────────────────────────────────
   'opinion.ubi_support_pct': {
     kind: 'linear', at0: 30, at100: 75, unit: '%',
-    note: '0 at 30% support, 100 at 75%. Most recent national poll on a federal basic income.',
+    note: '0 at 30% support, 100 at 75%. Weighted average of national polls on a basic income.',
   },
 
   // ── Corporate equity ─────────────────────────────────────────────────

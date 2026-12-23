@@ -1,0 +1,45 @@
+---
+/** "Why is the score N?": each sub-index's share of readiness, to scale. */
+import { latest, snapshotUrl, weights } from '../lib/data.ts';
+import { scoreColor } from '../lib/format.ts';
+import SourceCite from './SourceCite.tsx';
+
+interface Props { plain: Record<string, string> }
+const { plain } = Astro.props;
+const parts = Object.entries(weights.subIndices)
+  .flatMap(([key, def]) => {
+    const value = latest.subIndices[key];
+    // Weights are rescaled over sub-indices with data, as in index/model.ts.
+    return typeof value === 'number' ? [{ key, def, value, points: (value * def.weight) / latest.weightCovered }] : [];
+  })
+  .sort((a, b) => b.points - a.points);
+---
+<section class="panel" id="breakdown">
+  <div class="panel-head"><h2>Why {latest.readiness.toFixed(1)}?</h2><SourceCite href={snapshotUrl(latest)} name={`snapshot ${latest.date}`} /></div>
+  <div class="stack" aria-hidden="true">
+    {parts.map((p, i) => <a class="seg" data-why={p.key} href="#breakdown" tabindex="-1" style={`width:${p.points}%;--i:${i}`} title={`${p.def.label}: ${p.points.toFixed(1)} points`}></a>)}
+  </div>
+  <div class="stack-ends num"><span>0</span><span>trigger pulled 100</span></div>
+  <div class="why">
+    {parts.map((p, i) => (
+      <details name="why" id={`why-${p.key}`} open={i === 0}>
+        <summary>
+          <span class="swatch" style={`--i:${i}`}></span>
+          <span class="why-name">{p.def.label}</span>
+          <span class="num">+{p.points.toFixed(1)} points</span>
+        </summary>
+        <p>
+          {plain[p.key]} It scores <span class="num" style={`color:${scoreColor(p.value)}`}>{p.value.toFixed(1)}</span> out of 100 and counts for{' '}
+          <span class="num">{Math.round(p.def.weight * 100)}%</span> of the total.
+        </p>
+      </details>
+    ))}
+  </div>
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-why]').forEach((seg) => seg.addEventListener('click', (e) => {
+    e.preventDefault();
+    const d = document.getElementById(`why-${seg.dataset.why}`) as HTMLDetailsElement | null;
+    if (d) d.open = true;
+  }));
+</script>

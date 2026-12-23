@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 - `pnpm snapshot` defaults to the newest `index/weights.v*.yaml` instead of a version named in code, and accepts the documented `pnpm snapshot -- --flag` form (the `--` used to be rejected).
 
 ### Added
+- A floating "How it works" guide on wide screens, a score breakdown, a history slider over every snapshot, guess-then-reveal questions on `/learn`, and effect bars on `/what-would-move-it`.
+- New color scheme (violet accent on navy), larger type, rounded surfaces, two-column `/play`, and keyboard, narrow-screen and no-JavaScript fixes.
 - `/learn`: plain-language lessons, a history timeline from 1797, a quiz, a searchable glossary and a lessons-read count kept in the browser. Content and sources are in `web/src/content/learn.yaml`.
 - `/play`: move any scored input, or apply an event, and see readiness and the projected date rescored in the browser by the same model as the daily run. Changes are shareable as a link.
 - Tracker: a three-point primer, a plain question under each sub-index, and a "What is this?" note with a 0 to 100 scale on each input.

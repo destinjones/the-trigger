@@ -21,7 +21,7 @@ export const cutsLabel = cutsYtd
 export const cutsThrough = cuts ? `through ${fmtMonth(cuts.asOf)}` : '';
 
 export const moved = metric(latest, 'politics.bills_with_committee_movement');
-export const movedLabel = 'federal dividend bills out of committee';
+export const movedLabel = 'watched federal bills out of committee';
 
 export const year = latest.projectedDate.slice(0, 4);
 export const quarter = quarterOf(latest.projectedDate);
@@ -43,7 +43,7 @@ export function gapCopy(gap: number | null, labor: number | null | undefined, po
   const p = politics.toFixed(1);
   if (gap < -2) {
     return {
-      head: 'Elites are front-running the crisis',
+      head: 'The response is ahead of the job losses',
       body: `Political momentum (${p}) is ahead of measured labor dislocation (${l}). Bills, executive orders, and equity proposals are arriving before the job losses show up in unemployment and payrolls. The thesis says checks get forced by pain, so the forcing event is still ahead.`,
     };
   }

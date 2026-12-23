@@ -28,8 +28,9 @@ describe('simulator', () => {
 
   it('round-trips a shared link and drops unknown ids', () => {
     const values = { 'labor.unemployment_rate': 6.5 };
-    const known = new Set(['labor.unemployment_rate']);
+    const known = new Map([['labor.unemployment_rate', { current: 4, unit: '%' }]]);
     expect(decodeValues(`#${encodeValues(values)}`, known)).toEqual(values);
     expect(decodeValues('#nope:1,labor.unemployment_rate:abc', known)).toEqual({});
+    expect(decodeValues('#labor.unemployment_rate:1e308', known)).toEqual({ 'labor.unemployment_rate': 9 });
   });
 });

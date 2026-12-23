@@ -13,7 +13,7 @@ import { readinessColor, TOKEN_HEX } from '../../../index/color.ts';
 import { ARC, CIRC } from '../lib/dial.ts';
 
 // Hex copies of web/src/styles/tokens.css; resvg cannot read CSS variables.
-const C = { bg: '#06080b', pnl: '#0b0f15', bd: '#182030', fg: '#f4f7fb', mut: '#71829a', dim: '#3a4757', amb: '#ffb020', red: '#ff4a4a', cyn: '#38d2f2' };
+const C = { bg: '#0d1020', pnl: '#161b30', bd: '#2e375c', fg: '#eef1fb', mut: '#a9b3d1', dim: '#6b7699', amb: '#ffb454', red: '#ff6b7d', cyn: '#4cc9f0', acc: '#a99bff' };
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -48,11 +48,11 @@ export function cardSvg(): string {
   <rect width="1200" height="630" fill="${C.bg}"/>
   <rect x="0.5" y="0.5" width="1199" height="629" fill="none" stroke="${C.bd}"/>
   ${t(64, 88, 22, C.fg, 'THE TRIGGER', 500, 'start', 3.7)}
-  ${t(64, 124, 22, C.amb, "The layoffs started. The checks haven't.", 400)}
+  ${t(64, 124, 22, C.acc, "The layoffs started. The checks haven't.", 400)}
   ${t(64, 262, 78, C.red, cutsValue, 500)}
   ${t(64, 302, 20, C.fg, `US jobs cut citing AI ${cutsYear}`)}
-  ${t(64, 334, 18, C.mut, `${moved ? (moved.value === 0 ? 'Zero' : moved.value) : '—'} federal dividend bills out of committee`)}
-  ${t(64, 418, 15, C.dim, 'FIRST FEDERAL CHECK, PROJECTED', 400, 'start', 2.5)}
+  ${t(64, 334, 18, C.mut, `${moved ? (moved.value === 0 ? 'Zero' : moved.value) : '—'} watched federal bills out of committee`)}
+  ${t(64, 418, 15, C.mut, 'FIRST FEDERAL CHECK, PROJECTED', 400, 'start', 2.5)}
   ${t(64, 466, 34, C.cyn, `${date} ±${latest.bandMonths} mo`, 500)}
   ${t(64, 500, 18, C.mut, `${quarter} · ${Math.round(latest.confidence * 100)}% confidence`)}
   ${t(64, 574, 16, C.mut, `snapshot ${latest.date} · every number cited · open source`)}

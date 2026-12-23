@@ -6,7 +6,7 @@
 lessons:
   - id: dividend
     title: What is an AI dividend?
-    summary: A cash payment to every citizen, funded by a share of what AI earns.
+    summary: A cash payment to the public, funded by a share of what AI earns.
     body:
       - A dividend is a slice of earnings paid to owners. An AI dividend treats the public as an owner, so money made by AI is paid out to people directly.
       - It is not the same as unemployment insurance or welfare. You would not need to lose a job or prove need to receive it.
@@ -26,7 +26,7 @@ lessons:
 
   - id: research
     title: What happens when people get cash?
-    summary: Four studies and programs, including the results that cut against the idea.
+    summary: Three studies, including the results that cut against the idea.
     body:
       - Stockton, California paid 125 residents $500 a month. In the first year, full-time employment among recipients went from 28% to 40%, against 32% to 37% in the control group.
       - A larger US study paid 1,000 people $1,000 a month for three years. Recipients worked 1 to 2 fewer hours a week, and income excluding the payments fell by about $2,000 a year compared with the control group.
