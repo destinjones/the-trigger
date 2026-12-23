@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-12-23",
-  "revision": 0,
+  "revision": 1,
   "weightsVersion": "v3",
   "readiness": 27.4,
   "projectedDate": "2031-01-22",
@@ -129,7 +129,7 @@
     {
       "metricId": "markets.passage_probability",
       "label": "Market odds of tariff-funded household checks",
-      "value": 4.5,
+      "value": 4,
       "unit": "%",
       "asOf": "2026-12-23",
       "fetchedAt": "2026-12-23T00:00:00Z",
