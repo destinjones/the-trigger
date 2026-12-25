@@ -29,7 +29,7 @@ const items: { pages: string[]; q: string; a: string; go: { href: string; text: 
 const sorted = [...items].sort((a, b) => Number(b.pages.includes(page)) - Number(a.pages.includes(page)));
 ---
 <details class="guide" id="guide">
-  <summary aria-label="Open the guide: how this works">
+  <summary>
     <svg viewBox="0 0 48 48" aria-hidden="true">
       <line class="guide-stem" x1="24" y1="4" x2="24" y2="12" /><circle class="guide-lamp" cx="24" cy="4" r="3" />
       <rect class="guide-face" x="6" y="12" width="36" height="30" rx="12" />

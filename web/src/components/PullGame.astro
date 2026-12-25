@@ -1,0 +1,250 @@
+---
+/**
+ * "Pull the trigger": play checkable events as cards and watch the date on a
+ * specimen check move. Every hand is scored at build time (lib/pull.ts); the
+ * script only looks the answer up.
+ */
+import { parse } from 'yaml';
+import eventsText from '../../../index/events.yaml?raw';
+import { latest, snapshotUrl, weights } from '../lib/data.ts';
+import { fmtDate, scoreColor } from '../lib/format.ts';
+import { leadPerPersonYear, leadPlan } from '../lib/payoutFacts.ts';
+import { goals, outcomes, pickCards, type GameEvent } from '../lib/pull.ts';
+import SourceCite from './SourceCite.tsx';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const cards = pickCards((parse(eventsText) as { events: GameEvent[] }).events, latest.metrics);
+const all = outcomes(latest.metrics, weights, cards, latest.sourceCoveragePct, latest.date);
+const targets = goals(all, [2030, 2029]);
+const now = all[0]!;
+const monthly = Math.round(leadPerPersonYear / 12);
+const color = [...new Set(all.map((o) => o.r))].map((r) => [r, scoreColor(r)] as const);
+
+// One line icon per card, drawn on a 24 grid.
+const ICONS: Record<string, string> = {
+  'payrolls-negative': 'M3 6l6 6 4-4 8 8M21 10v6h-6',
+  'unemployment-55': 'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  'ai-cuts-300k': 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  's4825-out-of-committee': 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+  'house-majority-cosponsors': 'M3 21h18M5 21v-9M10 21v-9M14 21v-9M19 21v-9M3 9l9-6 9 6z',
+  'polls-50': 'M5 21V11M12 21V4M19 21v-7',
+  'openai-signs': 'M4 20l4-1L19 8l-3-3L5 16zM13 8l3 3M12 20h8',
+  'three-more-permanent': 'M12 3v18M7 7h7a3 3 0 010 6H9a3 3 0 000 6h8',
+};
+const data = {
+  outcomes: all.map((o) => [o.r, o.d, o.band]),
+  ids: cards.map((c) => c.id),
+  colors: Object.fromEntries(color),
+  goals: targets,
+};
+---
+<section class="pull" id="pull" aria-labelledby="pull-h" data-game={JSON.stringify(data)}>
+  <div class="pull-intro">
+    <h2 id="pull-h">Pull the trigger</h2>
+    <p class="pull-title">Make these things happen and watch your check move.</p>
+    <p class="muted">
+      Tap cards to play them. The model rescores today's numbers as if each one had happened.
+      {targets[0] && <>{' '}Start here: can you date the check before {targets[0].year}?</>}
+    </p>
+  </div>
+
+  <div class="pull-board">
+    <div class="pull-side">
+      <div class="check">
+        <div class="check-head"><span>AI dividend</span><span>specimen, not money</span></div>
+        <div class="check-row"><span class="lbl">Date</span><span class="check-date num" id="pull-date">{fmtDate(now.d)}</span></div>
+        <div class="check-row"><span class="lbl">Pay to</span><span>every US resident</span></div>
+        <div class="check-row"><span class="lbl">Amount</span><span class="check-amount num">${monthly} a month</span></div>
+        <div class="check-foot">
+          <SourceCite href={leadPlan.sourceUrl} name={`${leadPlan.name.split(',')[0]} figures`} />
+          <span class="small muted">No law pays this yet.</span>
+        </div>
+      </div>
+
+      <div class="pull-score">
+        <div class="pull-score-head">
+          <span class="lbl">Readiness</span>
+          <span class="pull-r num" id="pull-r" style={`color:${scoreColor(now.r)}`}>{now.r.toFixed(1)}</span>
+        </div>
+        <div class="pull-meter" aria-hidden="true">
+          <div class="pull-fill" id="pull-fill" style={`width:${now.r}%;background:${scoreColor(now.r)}`}></div>
+          {targets.map((g) => <i style={`left:${g.readiness}%`}></i>)}
+        </div>
+        <p class="small muted" id="pull-delta">Today. Give or take {now.band} months.</p>
+        <ul class="pull-goals">
+          {targets.map((g) => (
+            <li data-goal={g.year}>
+              <span class="pull-tick" aria-hidden="true"></span>
+              Before {g.year} <span class="muted small" data-note>possible with {g.fewest} cards</span>
+            </li>
+          ))}
+        </ul>
+        <div class="pull-actions">
+          <button type="button" class="btn" id="pull-reset" disabled>Start over</button>
+          <button type="button" class="btn" id="pull-share" disabled>Copy this hand</button>
+          <a class="small" href={`${base}/play`}>Fine-tune every input</a>
+        </div>
+        <SourceCite href={snapshotUrl(latest)} name={`snapshot ${latest.date}, weights ${latest.weightsVersion}`} />
+        <p class="sr-only" role="status" id="pull-status"></p>
+      </div>
+    </div>
+
+    <ul class="pull-cards">
+      {cards.map((c, i) => (
+        <li>
+          <button type="button" class="pull-card" data-card={i} aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[c.id] ?? 'M12 5v14M5 12h14'} /></svg>
+            <span class="pull-card-text">{c.event}</span>
+            <span class="pull-card-pts num" data-pts>play</span>
+          </button>
+          <SourceCite href={c.watch} name={new URL(c.watch).hostname.replace(/^www\./, '')} />
+        </li>
+      ))}
+    </ul>
+  </div>
+  <noscript><p class="small muted">Playing cards needs JavaScript. The check above shows today's projection.</p></noscript>
+</section>
+
+<script>
+  import { fmtDate } from '../lib/format.ts';
+  const root = document.getElementById('pull');
+  if (root) {
+    const data = JSON.parse(root.dataset.game ?? '{}') as {
+      outcomes: [number, string, number][]; ids: string[]; colors: Record<string, string>;
+      goals: { year: number; fewest: number }[];
+    };
+    const today = data.outcomes[0]!;
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-card]')];
+    const el = (id: string) => document.getElementById(id)!;
+    const reset = el('pull-reset') as HTMLButtonElement;
+    const share = el('pull-share') as HTMLButtonElement;
+    let mask = 0;
+
+    const count = (m: number) => m.toString(2).split('1').length - 1;
+
+    function draw(announce: boolean) {
+      const [r, d, band] = data.outcomes[mask]!;
+      const color = data.colors[String(r)] ?? '';
+      const date = el('pull-date');
+      if (date.textContent !== fmtDate(d)) {
+        date.textContent = fmtDate(d);
+        // Restart the stamp animation.
+        date.classList.remove('flip');
+        void date.offsetWidth;
+        date.classList.add('flip');
+      }
+      el('pull-r').textContent = r.toFixed(1);
+      el('pull-r').style.color = color;
+      el('pull-fill').style.width = `${r}%`;
+      el('pull-fill').style.background = color;
+      const months = Math.round((Date.parse(today[1]) - Date.parse(d)) / (86_400_000 * 30.44));
+      el('pull-delta').textContent = mask === 0
+        ? `Today. Give or take ${band} months.`
+        : `${months > 0 ? `${months} months sooner than today` : 'Same date as today'}. Give or take ${band} months.`;
+      buttons.forEach((b, i) => {
+        const on = (mask & (1 << i)) !== 0;
+        b.setAttribute('aria-pressed', String(on));
+        // What this card adds on top of the rest of the hand.
+        const added = r - data.outcomes[mask & ~(1 << i)]![0];
+        b.querySelector('[data-pts]')!.textContent = on ? `+${added.toFixed(1)} points` : 'play';
+      });
+      let reached = '';
+      for (const g of data.goals) {
+        const li = root!.querySelector<HTMLElement>(`[data-goal="${g.year}"]`)!;
+        const done = d < `${g.year}-01-01`;
+        li.classList.toggle('done', done);
+        li.querySelector('[data-note]')!.textContent = !done
+          ? `possible with ${g.fewest} cards`
+          : count(mask) === g.fewest ? `done with ${g.fewest}, the fewest possible` : `done with ${count(mask)}, try ${g.fewest}`;
+        if (done) reached = ` Goal reached: before ${g.year}.`;
+      }
+      reset.disabled = share.disabled = mask === 0;
+      share.textContent = 'Copy this hand';
+      if (announce) el('pull-status').textContent = `Check date ${fmtDate(d)}, readiness ${r.toFixed(1)}.${reached}`;
+    }
+
+    function hand(next: number) {
+      mask = next;
+      const ids = data.ids.filter((_, i) => mask & (1 << i));
+      history.replaceState(null, '', ids.length ? `#pull=${ids.join(',')}` : location.pathname);
+      draw(true);
+    }
+
+    buttons.forEach((b, i) => {
+      b.disabled = false;
+      b.addEventListener('click', () => hand(mask ^ (1 << i)));
+    });
+    reset.addEventListener('click', () => hand(0));
+    share.addEventListener('click', () => {
+      void navigator.clipboard?.writeText(location.href).then(() => { share.textContent = 'Link copied'; });
+    });
+
+    const read = () => {
+      if (!location.hash.startsWith('#pull=')) return;
+      const ids = location.hash.slice(6).split(',');
+      mask = data.ids.reduce((m, id, i) => (ids.includes(id) ? m | (1 << i) : m), 0);
+      draw(false);
+      root.scrollIntoView();
+    };
+    read();
+    window.addEventListener('hashchange', read);
+  }
+</script>
+
+<style>
+  .pull { margin: 40px 0; }
+  .pull-title { font-size: var(--t-state); font-weight: 500; line-height: 1.25; margin: 6px 0; }
+  .pull-intro p:last-child { max-width: 640px; }
+  .pull-board { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .pull-side { display: grid; gap: 12px; }
+  .check { background: var(--pnl2); border: 2px dashed var(--acc); border-radius: var(--radius); padding: 18px; display: grid; gap: 10px; }
+  .check-head { display: flex; justify-content: space-between; gap: 8px; font: 500 var(--t-label) var(--f-mono); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--acc); }
+  .check-row { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--bd); padding-bottom: 6px; }
+  .check-row .lbl { width: 64px; flex: none; }
+  .check-date { font-size: var(--t-stat); font-weight: 500; line-height: 1.1; display: inline-block; }
+  .check-date.flip { animation: stamp .35s ease-out; }
+  .check-amount { font-size: var(--t-state); font-weight: 500; }
+  .check-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+  @keyframes stamp { from { transform: scale(1.18); color: var(--acc); } }
+  .pull-score { background: var(--pnl); border: 1px solid var(--bd); border-radius: var(--radius); padding: 18px; }
+  .pull-score-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .pull-r { font-size: var(--t-stat); font-weight: 500; }
+  .pull-meter { position: relative; height: 16px; background: var(--grid); border-radius: var(--radius-s); margin: 8px 0; }
+  .pull-fill { height: 100%; border-radius: var(--radius-s); transition: width .5s cubic-bezier(.2, .7, .2, 1); }
+  .pull-meter i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--fg); }
+  .pull-goals { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+  .pull-tick { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--dim); border-radius: 50%; margin-right: 6px; }
+  .pull-goals li.done { color: var(--grn); }
+  .pull-goals li.done .pull-tick { background: var(--grn); border-color: var(--grn); }
+  .pull-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .pull-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pull-cards li { display: flex; flex-direction: column; gap: 6px; }
+  .pull-card { flex: 1; min-height: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; padding: 16px; background: var(--pnl); color: var(--fg); border: 2px solid var(--bd); border-radius: var(--radius); font: 400 var(--t-body)/1.35 var(--f-sans); cursor: pointer; transition: transform .12s ease-out, border-color .12s; }
+  .pull-card:hover:not(:disabled) { border-color: var(--acc); transform: translateY(-3px); }
+  .pull-card:disabled { cursor: default; }
+  .pull-card svg { width: 30px; height: 30px; fill: none; stroke: var(--acc); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .pull-card-pts { margin-top: auto; font-size: var(--t-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--mut); }
+  .pull-card[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+  .pull-card[aria-pressed='true'] svg { stroke: var(--bg); }
+  .pull-card[aria-pressed='true'] .pull-card-pts { color: var(--bg); font-weight: 500; }
+  @media (max-width: 860px) {
+    .pull-board { grid-template-columns: minmax(0, 1fr); }
+    /* Keep the check in view while picking cards below it. */
+    .pull-side { display: contents; }
+    .check { position: sticky; top: 0; z-index: 4; padding: 12px; gap: 4px; }
+    .check-row:nth-of-type(3), .check-foot .small { display: none; }
+    .check-date { font-size: var(--t-state); }
+    .check-amount { font-size: var(--t-body); }
+    .pull-score { order: 2; }
+  }
+  @media (max-width: 460px) {
+    .pull-card { min-height: 0; padding: 12px; font-size: var(--t-micro); }
+    .pull-card svg { width: 24px; height: 24px; }
+  }
+  @media (max-height: 500px) { .check { position: static; } }
+  @media (prefers-reduced-motion: reduce) {
+    .check-date.flip { animation: none; }
+    .pull-fill, .pull-card { transition: none; }
+    .pull-card:hover:not(:disabled) { transform: none; }
+  }
+</style>

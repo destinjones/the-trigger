@@ -1,0 +1,69 @@
+---
+/**
+ * The year's AI-attributed job cuts as a field of squares, one per 500 jobs,
+ * grouped by the month Challenger reported them. Pick a month to light it up.
+ */
+import { challengerMonthly, fileUrl, latest, metric } from '../lib/data.ts';
+import { jobSquares, PER_SQUARE } from '../lib/squares.ts';
+import SourceCite from './SourceCite.tsx';
+
+const { year, total, months, url, through } = jobSquares(challengerMonthly);
+const ytd = metric(latest, 'labor.ai_layoffs_ytd');
+const COLS = 20, CELL = 16;
+const flat = months.flatMap((m, mi) => Array.from({ length: m.squares }, () => mi));
+const height = Math.ceil(flat.length / COLS) * CELL;
+---
+<section class="panel jobs" id="jobs" aria-labelledby="jobs-h">
+  <div class="panel-head">
+    <h2 id="jobs-h">{total.toLocaleString('en-US')} jobs cut in {year}, with AI named as the reason</h2>
+    <SourceCite href={url} name="Challenger, Gray & Christmas" asOf={through} />
+  </div>
+  {ytd && (
+    <p class="jobs-now">
+      <span class="jobs-count num" data-counter={JSON.stringify({ ytd: ytd.value, asOf: ytd.asOf })}>{ytd.value.toLocaleString('en-US')}</span>
+      <span class="small muted">estimated by today, at the average pace reported to {ytd.asOf}</span>
+    </p>
+  )}
+  <svg class="jobs-field" viewBox={`0 0 ${COLS * CELL} ${height}`} role="img" aria-label={`${flat.length} squares, one for every ${PER_SQUARE} jobs`}>
+    {flat.map((mi, i) => <rect data-m={mi} class={mi % 2 ? 'alt' : undefined} x={(i % COLS) * CELL + 2} y={Math.floor(i / COLS) * CELL + 2} width={CELL - 4} height={CELL - 4} rx="2" style={`--i:${i}`} />)}
+  </svg>
+  <p class="small muted">Each square is {PER_SQUARE} people. <span id="jobs-read">Pick a month to see its share.</span></p>
+  <div class="jobs-months">
+    {months.map((m, i) => (
+      <button type="button" class="chip" data-month={i} aria-pressed="false" data-read={`${m.name} ${year}: ${m.cuts.toLocaleString('en-US')} jobs.`}>{m.name}</button>
+    ))}
+  </div>
+  <p class="small muted">Monthly figures: <a href={fileUrl('sources/curated/challenger.yaml')}>challenger.yaml</a>. Employers' stated reasons, not proof that AI did the work.</p>
+</section>
+
+<script>
+  const root = document.getElementById('jobs');
+  const read = document.getElementById('jobs-read');
+  if (root && read) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-month]')];
+    const squares = [...root.querySelectorAll<SVGRectElement>('rect[data-m]')];
+    const idle = read.textContent ?? '';
+    buttons.forEach((b) => b.addEventListener('click', () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      buttons.forEach((o) => o.setAttribute('aria-pressed', String(on && o === b)));
+      squares.forEach((s) => s.classList.toggle('faded', on && s.dataset.m !== b.dataset.month));
+      read.textContent = on ? b.dataset.read ?? idle : idle;
+    }));
+  }
+</script>
+
+<style>
+  .jobs { display: flex; flex-direction: column; gap: 10px; }
+  .jobs .panel-head { margin: 0; }
+  .jobs-field { width: 100%; max-width: 520px; display: block; margin: 0 auto; }
+  .jobs-field rect { fill: var(--red); animation: pop .3s ease-out both; animation-delay: calc(var(--i) * 6ms); transition: fill .15s; }
+  .jobs-field rect.alt { fill-opacity: .6; }
+  .jobs-field rect.faded { fill: var(--bd); fill-opacity: 1; }
+  .jobs .jobs-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .jobs-count { font-size: var(--t-stat); font-weight: 500; color: var(--red); }
+  .jobs p { margin: 0; }
+  .jobs-months { display: flex; flex-wrap: wrap; gap: 6px; }
+  .jobs-months .chip[aria-pressed='true'] { background: var(--red); border-color: var(--red); color: var(--bg); }
+  @keyframes pop { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .jobs-field rect { animation: none; transition: none; } }
+</style>
