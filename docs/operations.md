@@ -29,3 +29,20 @@ Past snapshots are never rewritten (CLAUDE.md, non-negotiable 2), so a rollback 
 2. Fix the cause on `main` in a pull request.
 3. Publish a correction for the bad day as a new revision: Actions, `snapshot`, "Run workflow" with that date, or locally `pnpm snapshot -- --date D --revise` and commit the result on its own.
 4. The next scheduled deploy builds `main` again.
+
+## Custom domain
+
+1. Buy the domain and add the DNS records GitHub lists under "Managing a custom domain for your GitHub Pages site".
+2. In the repository, Settings, Pages, enter the domain and turn on "Enforce HTTPS".
+3. Settings, Secrets and variables, Actions, Variables: set `SITE_URL` to `https://<domain>` and `BASE_PATH` to `/`.
+4. Run the `deploy` workflow. Its smoke job checks the new address.
+5. Update the links in README.md and `.github/ISSUE_TEMPLATE/config.yml`.
+
+## Keys and signups
+
+| Setting | Kind | What it turns on |
+|---|---|---|
+| `LEGISCAN_API_KEY` | secret | State bill count |
+| `SEC_USER_AGENT` (`the-trigger you@domain`) | secret | Company filings. The address is sent to the SEC with each request |
+| `CONGRESS_API_KEY` | secret | Avoids the shared key's rate limit |
+| `ALERT_SIGNUP_URL` | variable | An email signup link on /bills. Point the mail service's RSS feature at `/alerts.xml` |

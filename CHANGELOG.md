@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 ## [Unreleased]
 
+### Bills, sharing and alerts
+- `/bills`: each watched bill, when it lapses with its Congress, and the bill that brings it back (`reintroduces` in `sources/watchlist.yaml`).
+- The snapshot job reads newly updated bills and opens one `new-bill` issue for each title that looks like a dividend bill. It never changes the score by itself.
+- `/alerts.xml`: an entry only when a bill, the score, the projected date or the weights change. Set the `ALERT_SIGNUP_URL` repository variable to link an email signup.
+- A result card on `/calculator` that can be shared or downloaded, and household size in the link.
+- `SITE_URL` and `BASE_PATH` repository variables move the site to a custom domain.
+- Challenger figures through November 2026, and `pnpm health` warns when a monthly report is out and not recorded.
+
 ### Model
 - Weights v3 is the default. Same weights as v2; confidence now counts sources skipped for a missing key as missing data. Confidence on current inputs goes from 64% to 55%; readiness and the projected date are unchanged. See [WEIGHTS.md](WEIGHTS.md).
 - `pnpm snapshot` defaults to the newest `index/weights.v*.yaml` instead of a version named in code, and accepts the documented `pnpm snapshot -- --flag` form (the `--` used to be rejected).
