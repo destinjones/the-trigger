@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { iso, loadCurated } from './_curated.ts';
 import { fakeHttp, replayHttp } from './_http.ts';
 import type { FetchContext, Http, Source } from './_types.ts';
 import { curatedOutput, daysBetween } from './_curated.ts';
@@ -148,7 +149,8 @@ describe('curated sources', () => {
   const none = fakeHttp({});
   it('load with deep links and ISO dates', async () => {
     for (const s of [pilots, polling, challenger, corporate]) {
-      const out = await s.fetchRich(ctx(none));
+      // As of the file's own review date, which moves whenever someone updates it.
+      const out = await s.fetchRich({ ...ctx(none), today: iso(loadCurated(s.id).reviewedOn) });
       expect(out.metrics.length, s.id).toBeGreaterThan(0);
       for (const m of out.metrics) {
         expect(m.sourceUrl, m.metricId).toMatch(/^https:\/\//);

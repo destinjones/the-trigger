@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit && astro check --root web",
     "lint": "eslint .",
     "snapshot": "tsx scripts/snapshot.ts",
+    "find-bills": "tsx scripts/find-bills.ts",
     "scorecard": "tsx scripts/scorecard.ts",
     "health": "tsx scripts/health.ts",
     "dev": "astro dev --root web",

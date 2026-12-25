@@ -5,7 +5,7 @@
  */
 import { latest, snapshots } from '../lib/data.ts';
 
-const DAILY = ['', 'play', 'calculator', 'what-would-move-it', 'log', 'history'];
+const DAILY = ['', 'play', 'calculator', 'what-would-move-it', 'log', 'bills', 'history'];
 const REFERENCE = ['learn', 'method', 'data', 'glossary'];
 
 /** First snapshot scored with the current weights version: when the reference pages last changed meaning. */

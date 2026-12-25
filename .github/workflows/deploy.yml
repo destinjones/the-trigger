@@ -45,8 +45,10 @@ jobs:
       - run: pnpm test
       - name: Build
         env:
-          SITE_URL: https://${{ github.repository_owner }}.github.io
-          BASE_PATH: /${{ github.event.repository.name }}
+          # For a custom domain set the SITE_URL and BASE_PATH (/) repository variables.
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
+          BASE_PATH: ${{ vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
+          PUBLIC_ALERT_SIGNUP_URL: ${{ vars.ALERT_SIGNUP_URL }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: pnpm build
       - name: Every page shows the newest snapshot
@@ -86,8 +88,11 @@ jobs:
         with:
           ref: ${{ github.event.inputs.ref || 'main' }}
       - name: Live site serves the newest snapshot
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
+          BASE_PATH: ${{ vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
         run: |
-          URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
+          URL="${SITE_URL%/}${BASE_PATH%/}"
           D=$(ls data/ | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$' | sort | tail -1 | cut -d. -f1)
           WANT=$(node -p "const s=require('./data/$D.json'); s.date+' r'+s.revision+' '+s.readiness")
           for i in $(seq 1 10); do
