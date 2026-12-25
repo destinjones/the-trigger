@@ -34,7 +34,10 @@ function days(a: string, b: string): number {
   return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 }
 
-export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[], today: string): HealthReport {
+/** Warn this many days before web/public/.well-known/security.txt expires. */
+export const SECURITY_TXT_WARN_DAYS = 30;
+
+export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[], today: string, securityTxtExpires?: string): HealthReport {
   const problems: string[] = [];
   const warnings: string[] = [];
 
@@ -55,6 +58,12 @@ export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[
     if (left < 0) continue; // already failing: reported as a failed source above
     if (left <= REVIEW_WARN_DAYS) {
       warnings.push(`\`sources/curated/${c.name}.yaml\` was reviewed ${c.reviewedOn}; it fails in ${left} day${left === 1 ? '' : 's'} unless someone re-checks it and bumps \`reviewedOn\`.`);
+    }
+  }
+  if (securityTxtExpires) {
+    const left = days(securityTxtExpires.slice(0, 10), today);
+    if (left <= SECURITY_TXT_WARN_DAYS) {
+      warnings.push(`\`web/public/.well-known/security.txt\` expires ${securityTxtExpires.slice(0, 10)}${left < 0 ? ' and has expired' : ''}; move its \`Expires\` date a year out.`);
     }
   }
   return { problems, warnings };

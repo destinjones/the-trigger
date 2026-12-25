@@ -1,0 +1,45 @@
+name: watchdog
+
+# The snapshot job can only report a stall while it is running, which is when
+# there is no stall. This runs on its own schedule and opens one
+# `pipeline-dead` issue when the newest file in data/ is more than two days
+# old, and closes it once a fresh snapshot lands. It reads files only.
+on:
+  schedule:
+    - cron: '40 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watchdog
+  cancel-in-progress: true
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the newest snapshot's age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAX_AGE_DAYS: 2
+        run: |
+          NEWEST=$(ls data/ | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$' | sort | tail -1 | cut -d. -f1)
+          AGE=$(( ( $(date -u +%s) - $(date -u -d "$NEWEST" +%s) ) / 86400 ))
+          echo "Newest snapshot $NEWEST, $AGE days old" | tee -a "$GITHUB_STEP_SUMMARY"
+          N=$(gh issue list --label pipeline-dead --state open --json number -q '.[0].number')
+          if [ "$AGE" -gt "$MAX_AGE_DAYS" ]; then
+            RUNS="${{ github.server_url }}/${{ github.repository }}/actions/workflows/snapshot.yml"
+            printf 'The newest snapshot is %s, %s days old. The daily job has not committed since.\n\nCheck the [snapshot runs](%s) for the failing step. This issue closes itself when a fresh snapshot lands.\n' "$NEWEST" "$AGE" "$RUNS" > body.md
+            if [ -n "$N" ]; then
+              gh issue edit "$N" --body-file body.md
+            else
+              gh label create pipeline-dead --color B60205 --description "Opened and closed by the watchdog job" 2>/dev/null || true
+              gh issue create --title "Daily snapshot has stopped" --label pipeline-dead --body-file body.md
+            fi
+          elif [ -n "$N" ]; then
+            gh issue close "$N" --comment "Snapshot $NEWEST landed; the daily job is running again."
+          fi
