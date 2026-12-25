@@ -21,7 +21,7 @@ const quietDays = entries.filter((e) => e.quiet).length;
     <section class={`panel log-entry${e.quiet ? ' log-quiet' : ''}`} id={e.date}>
       <div class="panel-head">
         <h2><a href={`#${e.date}`}>{fmtDate(e.date)}</a>{e.since ? ` vs ${fmtDate(e.since)}` : ''}</h2>
-        <a class="small" href={fileUrl(`data/${e.date}.json`)}>snapshot</a>
+        <span class="small archive-nav"><a href={`${base}/snapshot/${e.date}`}>snapshot</a><a href={fileUrl(`data/${e.date}.json`)}>raw file</a></span>
       </div>
       {e.quiet ? (
         <p class="log-summary muted">No change. Readiness {snapshots.find((s) => s.date === e.date)?.readiness.toFixed(1)}; no input, source or bill moved.</p>

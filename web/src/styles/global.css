@@ -38,6 +38,11 @@ code { font-family: var(--f-mono); font-size: var(--t-micro); color: var(--mut);
 .topbar nav a:hover { color: var(--acc); }
 
 /* The wire */
+.stale-banner { margin: 12px 0; padding: 8px 12px; border: 1px solid var(--amb); background: var(--pnl); font: 400 var(--t-body) var(--f-sans); color: var(--fg); }
+#stale-banner[hidden] { display: none; }
+.stale-banner .lbl { margin-right: 8px; }
+.stale-banner .lbl { color: var(--amb); }
+.stale-banner a { color: var(--amb); }
 .wire { border: 1px solid var(--bd); overflow: hidden; white-space: nowrap; background: var(--pnl); margin: 0 0 12px; }
 .wire-track { display: inline-flex; gap: 40px; padding: 7px 0; animation: wire 46s linear infinite; font: 400 10.5px var(--f-mono); color: var(--mut); }
 .wire-item b { color: var(--mut); font-weight: 400; margin-right: 8px; }
@@ -457,3 +462,22 @@ section:target, [id]:target > h2, .panel-head:target { outline: 2px solid var(--
   .sim-side .chips { gap: 6px; }
   .sim-side .chip { padding: 6px 10px; }
 }
+.archive-nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.hist-chart { display: block; width: 100%; height: auto; }
+.hist-grid { stroke: var(--grid); stroke-width: 1; }
+.hist-rule { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 3 3; }
+.hist-stale { stroke: var(--mut); stroke-width: 1; }
+.hist-tick { fill: var(--mut); font: 400 var(--t-label) var(--f-mono); }
+.hist-line { fill: none; stroke: var(--acc); stroke-width: 1.5; }
+.hist-dot { fill: var(--acc); }
+.hist-line-proj { stroke: var(--cyn); }
+.hist-dot-proj { fill: var(--cyn); }
+.hist-band { fill: var(--cyn); fill-opacity: .12; stroke: none; }
+.table .pill { margin-left: 8px; }
+.field-glossary { margin: 0; }
+.field-glossary-entry { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+.field-glossary-entry:last-child { border-bottom: 0; }
+.field-glossary-entry dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 500; }
+.field-glossary-entry dt a { color: var(--fg); text-decoration: none; }
+.field-glossary-entry dt code { color: var(--mut); }
+.field-glossary-entry dd { margin: 4px 0 0; color: var(--fg); }

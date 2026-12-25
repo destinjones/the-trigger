@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import SourceCite from '../components/SourceCite.tsx';
+import watchText from '../../../sources/watchlist.yaml?raw';
+import { parse } from 'yaml';
+import { billKey, billLabel, type WatchedBill } from '../../../sources/_watchlist.ts';
+import { billStates } from '../lib/bills.ts';
+import { fileUrl, latest, metric } from '../lib/data.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const signup = import.meta.env.PUBLIC_ALERT_SIGNUP_URL as string | undefined;
+const watch = (parse(watchText) as { bills: WatchedBill[] }).bills;
+const states = billStates(watch, latest.bills, latest.date);
+const live = states.filter((s) => !s.lapsed);
+const lapsed = states.filter((s) => s.lapsed);
+const ending = live.map((s) => s.ends).sort()[0];
+const stateBills = metric(latest, 'politics.state_bills_active');
+const long = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const groups = [
+  { title: 'Before Congress now', rows: live, empty: 'No tracked bill is before the current Congress. Reintroductions appear here once added.' },
+  { title: 'Lapsed with an earlier Congress', rows: lapsed, empty: null },
+];
+---
+<Base title="AI dividend bills: where each one stands" description={`${live.length} federal bills tracked in the current Congress, ${lapsed.length} lapsed. Each linked to Congress.gov.`} page="bills">
+  <section class="headline">
+    <h1>Where the bills stand. <span>{live.length} live, {lapsed.length} lapsed.</span></h1>
+    <p class="lede">A bill that has not passed dies when its Congress ends and has to be introduced again. This page records who brings each one back.</p>
+    {ending && (
+      <p class="countdown" data-ends={ending}>The current bills lapse on {long(ending)}<span></span>.</p>
+    )}
+  </section>
+
+  {groups.filter((g) => g.rows.length || g.empty).map((g) => (
+    <section class="panel">
+      <h2>{g.title}</h2>
+      {g.rows.length === 0 && <p class="muted">{g.empty}</p>}
+      {g.rows.map((s) => (
+        <article class="bill" id={billKey(s.watched)}>
+          <h3>{billLabel(s.watched)} {s.watched.short}</h3>
+          <p>{s.watched.summary}</p>
+          <p class="small muted">
+            {s.record ? <>{s.record.latestAction} ({s.record.date}). <span class="num">{s.record.cosponsors}</span> co-sponsors. <SourceCite href={s.record.sourceUrl} name={s.record.sourceName} /></> : 'Not yet in a daily snapshot.'}
+          </p>
+          {s.lapsed && (
+            <p class="small">{s.successor ? <>Brought back as <a href={`#${billKey(s.successor)}`}>{billLabel(s.successor)}</a>.</> : 'Not reintroduced yet.'}</p>
+          )}
+        </article>
+      ))}
+    </section>
+  ))}
+
+  <section class="panel">
+    <h2>State bills</h2>
+    {stateBills ? (
+      <p><span class="num">{stateBills.value}</span> state bills mention guaranteed or basic income in current sessions. <SourceCite href={stateBills.sourceUrl} name={stateBills.sourceName} asOf={stateBills.asOf} /></p>
+    ) : (
+      <p class="muted">State bills are not tracked yet: the LegiScan source has no key configured.</p>
+    )}
+  </section>
+
+  <section class="panel">
+    <h2>Get told when something moves</h2>
+    <p>The <a href={`${base}/alerts.xml`}>alerts feed</a> adds an entry only when a bill changes or the score or projected date moves. Any feed reader can follow it.</p>
+    {signup && <p><a href={signup}>Get these alerts by email</a></p>}
+    <p class="small muted">The list of tracked bills is <a href={fileUrl('sources/watchlist.yaml')}>watchlist.yaml</a>. Missing one? Open a pull request.</p>
+  </section>
+</Base>
+
+<script is:inline>
+  const el = document.querySelector('.countdown');
+  if (el) {
+    const days = Math.ceil((Date.parse(el.dataset.ends + 'T00:00:00Z') - Date.now()) / 86400000);
+    if (days > 0) el.querySelector('span').textContent = ', ' + days + (days === 1 ? ' day' : ' days') + ' from today';
+  }
+</script>
+
+<style>
+  .countdown { color: var(--amb); font-size: var(--t-lead); }
+  .bill { border-top: 1px solid var(--grid); padding: 12px 0; }
+  .bill h3 { margin: 0 0 4px; font-size: var(--t-lead); font-weight: 500; }
+  .bill p { margin: 4px 0; max-width: 720px; }
+</style>

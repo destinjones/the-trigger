@@ -22,12 +22,14 @@ const snap = JSON.parse(readFileSync(join(ROOT, 'data', newest), 'utf8')) as Hea
 
 const curatedDir = join(ROOT, 'sources', 'curated');
 const curated: CuratedMeta[] = readdirSync(curatedDir).filter((f) => f.endsWith('.yaml')).sort().map((f) => {
-  const doc = parse(readFileSync(join(curatedDir, f), 'utf8')) as { reviewedOn: unknown; maxAgeDays: number };
-  return { name: f.replace(/\.yaml$/, ''), reviewedOn: iso(doc.reviewedOn), maxAgeDays: doc.maxAgeDays };
+  const doc = parse(readFileSync(join(curatedDir, f), 'utf8')) as { reviewedOn: unknown; maxAgeDays: number; monthly?: { month: string }[] };
+  return { name: f.replace(/\.yaml$/, ''), reviewedOn: iso(doc.reviewedOn), maxAgeDays: doc.maxAgeDays, latestMonth: doc.monthly?.map((m) => m.month).sort().at(-1) };
 });
 
 const today = new Date().toISOString().slice(0, 10);
-const report = checkHealth(snap, curated, today);
+const securityTxt = readFileSync(join(ROOT, 'web', 'public', '.well-known', 'security.txt'), 'utf8');
+const expires = /^Expires:\s*(\S+)/m.exec(securityTxt)?.[1];
+const report = checkHealth(snap, curated, today, expires);
 const runUrl = process.env.GITHUB_RUN_ID
   ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
   : undefined;

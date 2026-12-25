@@ -1,4 +1,6 @@
 # Federal bills the tracker follows. Add a bill here and open a PR.
+# When a bill returns in a new Congress, add it with `reintroduces: <old id>`
+# (e.g. s4825-119) and /bills links the two.
 #
 # A bill belongs on this list if enacting it would put recurring or one-time
 # federal cash in households' hands, or would create the equity vehicle that

@@ -1,4 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import ShareCard from './ShareCard.tsx';
+import { parseHousehold } from '../lib/shareCard.ts';
 import SourceCite from './SourceCite.tsx';
 import { householdPerYear, type Plan, type Population } from '../../../index/payouts.ts';
 
@@ -38,6 +40,13 @@ export default function Calculator({ plans, population }: CalculatorProps) {
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
   const h = { adults, children };
+  // A shared link carries the household.
+  useEffect(() => {
+    const from = parseHousehold(location.search);
+    setAdults(from.adults);
+    setChildren(from.children);
+  }, []);
+  const lead = plans.find((p) => p.plan.id === 's4825' && p.plan.recurring);
   return (
     <div class="calc">
       <div class="calc-inputs">
@@ -65,6 +74,7 @@ export default function Calculator({ plans, population }: CalculatorProps) {
           </tbody>
         </table>
       </div>
+      {lead && <ShareCard household={h} perMonth={usd(householdPerYear(lead.plan, population, h) / 12)} plan={lead.plan.name.split(',')[0] ?? lead.plan.name} />}
     </div>
   );
 }

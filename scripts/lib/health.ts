@@ -16,6 +16,8 @@ export interface CuratedMeta {
   name: string;
   reviewedOn: string;
   maxAgeDays: number;
+  /** Newest month recorded, for files that follow a monthly report (YYYY-MM). */
+  latestMonth?: string;
 }
 
 export interface HealthReport {
@@ -34,7 +36,20 @@ function days(a: string, b: string): number {
   return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
 }
 
-export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[], today: string): HealthReport {
+/** Day of the month by which the previous month's report is out (first Thursday, plus slack). */
+export const MONTHLY_REPORT_DAY = 10;
+
+/** The newest month a monthly publisher should have reported by `today`. */
+export function expectedMonth(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  const back = d.getUTCDate() >= MONTHLY_REPORT_DAY ? 1 : 2;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1)).toISOString().slice(0, 7);
+}
+
+/** Warn this many days before web/public/.well-known/security.txt expires. */
+export const SECURITY_TXT_WARN_DAYS = 30;
+
+export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[], today: string, securityTxtExpires?: string): HealthReport {
   const problems: string[] = [];
   const warnings: string[] = [];
 
@@ -51,10 +66,20 @@ export function checkHealth(snap: HealthSnapshot, curated: readonly CuratedMeta[
   }
 
   for (const c of curated) {
+    const expected = expectedMonth(today);
+    if (c.latestMonth && c.latestMonth < expected) {
+      warnings.push(`\`sources/curated/${c.name}.yaml\` stops at ${c.latestMonth}, but the report for ${expected} should be out. Add it.`);
+    }
     const left = c.maxAgeDays - days(today, c.reviewedOn);
     if (left < 0) continue; // already failing: reported as a failed source above
     if (left <= REVIEW_WARN_DAYS) {
       warnings.push(`\`sources/curated/${c.name}.yaml\` was reviewed ${c.reviewedOn}; it fails in ${left} day${left === 1 ? '' : 's'} unless someone re-checks it and bumps \`reviewedOn\`.`);
+    }
+  }
+  if (securityTxtExpires) {
+    const left = days(securityTxtExpires.slice(0, 10), today);
+    if (left <= SECURITY_TXT_WARN_DAYS) {
+      warnings.push(`\`web/public/.well-known/security.txt\` expires ${securityTxtExpires.slice(0, 10)}${left < 0 ? ' and has expired' : ''}; move its \`Expires\` date a year out.`);
     }
   }
   return { problems, warnings };

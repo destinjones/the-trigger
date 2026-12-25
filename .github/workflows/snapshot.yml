@@ -105,3 +105,22 @@ jobs:
           elif [ -n "$N" ]; then
             gh issue close "$N" --comment "The snapshot run came back clean."
           fi
+
+      # A new bill never changes the score by itself: it gets an issue, and a
+      # person decides whether to add it to sources/watchlist.yaml.
+      - name: Look for new bills
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONGRESS_API_KEY: ${{ secrets.CONGRESS_API_KEY }}
+        run: |
+          pnpm find-bills -- --out "$RUNNER_TEMP/new-bills.json"
+          gh label create new-bill --color 1D76DB --description "Bill to review for the watchlist" 2>/dev/null || true
+          jq -r '.[] | [.label, .short] | @tsv' "$RUNNER_TEMP/new-bills.json" | while IFS=$'\t' read -r label short; do
+            title="New bill to review: $label"
+            found=$(gh issue list --label new-bill --state all --limit 200 --json title -q '.[].title')
+            if ! grep -qxF "$title" <<<"$found"; then
+              printf '%s\n\nRead it on congress.gov. If it belongs, add it to sources/watchlist.yaml (with `reintroduces:` if it brings back an older bill).\n' "$short" \
+                | gh issue create --title "$title" --label new-bill --body-file -
+            fi
+          done

@@ -1,0 +1,94 @@
+---
+/**
+ * One page per committed snapshot, rendering that day's file exactly. Past
+ * files are never rewritten, so these pages never change once built; the
+ * git history link shows every revision of the day.
+ */
+import Base from '../../layouts/Base.astro';
+import SourceCite from '../../components/SourceCite.tsx';
+import { fileUrl, historyUrl, snapshots, type Snapshot } from '../../lib/data.ts';
+import { fmtDate, fmtMonth, fmtNumber } from '../../lib/format.ts';
+import { expectedStamp } from '../../../../scripts/lib/checkSite.ts';
+
+export function getStaticPaths() {
+  return snapshots.map((s, i) => ({ params: { date: s.date }, props: { snap: s, prev: snapshots[i - 1] ?? null, next: snapshots[i + 1] ?? null } }));
+}
+interface Props { snap: Snapshot; prev: Snapshot | null; next: Snapshot | null }
+const { snap: s, prev, next } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = `data/${s.date}.json`;
+const labels: Record<string, string> = {
+  labor_dislocation: 'Labor dislocation',
+  political_momentum: 'Political momentum',
+  public_opinion: 'Public opinion',
+  corporate_equity: 'Corporate equity',
+  precedent: 'Precedent',
+  fiscal_pressure: 'Fiscal pressure',
+};
+const metrics = [...s.metrics].sort((a, b) => a.metricId.localeCompare(b.metricId));
+---
+<Base title={`Snapshot ${s.date}: The Trigger`} description={`The AI dividend readiness index as published for ${s.date}: readiness ${s.readiness}, every input with its source.`} page="other">
+  <meta slot="head" name="trigger:archive" content={expectedStamp(s)} />
+  <section class="headline">
+    <h1>Snapshot {fmtDate(s.date)}. <span>As published.</span></h1>
+    <p class="lede">
+      This page renders <a href={fileUrl(path)}>{path}</a> exactly. Past snapshots are never rewritten; a correction is
+      a new revision, and <a href={historyUrl(path)}>the file's git history</a> shows every revision of this day.
+    </p>
+    <p class="small archive-nav">
+      {prev && <a href={`${base}/snapshot/${prev.date}`}>Previous: {prev.date}</a>}
+      <a href={`${base}/history`}>All days</a>
+      {next && <a href={`${base}/snapshot/${next.date}`}>Next: {next.date}</a>}
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Headline</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <tbody>
+          <tr><th scope="row">Readiness</th><td class="num">{s.readiness.toFixed(1)}</td></tr>
+          <tr><th scope="row">Projected first payment</th><td class="num">{fmtMonth(s.projectedDate)} (±{s.bandMonths} months)</td></tr>
+          <tr><th scope="row">Confidence</th><td class="num">{Math.round(s.confidence * 100)}%</td></tr>
+          <tr><th scope="row">Source coverage</th><td class="num">{s.sourceCoveragePct}%</td></tr>
+          <tr><th scope="row">Revision</th><td class="num">r{s.revision}</td></tr>
+          <tr><th scope="row">Weights</th><td><a href={fileUrl(`index/weights.${s.weightsVersion}.yaml`)}>{s.weightsVersion}</a></td></tr>
+          <tr><th scope="row">Schema version</th><td class="num">{s.schemaVersion ?? 0}</td></tr>
+          <tr><th scope="row">Sources failed</th><td>{s.sourcesFailed.length ? s.sourcesFailed.join(', ') : 'none'}</td></tr>
+          <tr><th scope="row">Sources skipped</th><td>{s.sourcesSkipped?.length ? s.sourcesSkipped.join(', ') : 'none'}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Sub-indices</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <tbody>
+          {Object.entries(s.subIndices).map(([k, v]) => (
+            <tr><th scope="row">{labels[k] ?? k}</th><td class="num">{v === null ? 'no data' : v.toFixed(1)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Inputs</h2><span class="small muted">{metrics.length} values</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Input</th><th scope="col">Value</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          {metrics.map((m) => (
+            <tr>
+              <th scope="row">{m.label ?? m.metricId}</th>
+              <td class="num">{fmtNumber(m.value, m.unit)}</td>
+              <td><SourceCite href={m.sourceUrl} name={m.sourceName} asOf={m.asOf} stale={m.stale} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

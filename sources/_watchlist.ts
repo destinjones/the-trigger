@@ -8,6 +8,8 @@ export interface WatchedBill {
   number: number;
   short: string;
   summary: string;
+  /** billKey of the lapsed bill this one brings back, e.g. "s4825-119". */
+  reintroduces?: string;
 }
 
 export function loadWatchlist(): WatchedBill[] {

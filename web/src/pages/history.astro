@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import SourceCite from '../components/SourceCite.tsx';
+import { fileUrl, historyUrl, latest, snapshots } from '../lib/data.ts';
+import { fmtDate, fmtMonth } from '../lib/format.ts';
+import { projectionMoves, projectionSeries, readinessSeries, type HistoryRow } from '../lib/history.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const rows: HistoryRow[] = snapshots.map((s) => ({
+  date: s.date,
+  readiness: s.readiness,
+  projectedDate: s.projectedDate,
+  bandMonths: s.bandMonths,
+  weightsVersion: s.weightsVersion,
+  stale: s.metrics.some((m) => m.stale),
+}));
+const box = { width: 720, height: 220, padX: 44, padY: 18 };
+const r = readinessSeries(rows, box);
+const p = projectionSeries(rows, box);
+const moves = projectionMoves(rows);
+const first = rows[0];
+const last = rows[rows.length - 1];
+const staleDays = rows.filter((x) => x.stale).length;
+const newestFirst = [...snapshots].reverse();
+const moveOf = new Map(moves.map((m) => [m.date, m.days]));
+---
+<Base title="History: The Trigger" description="Every day of the AI dividend readiness index: the score, the projected date and its band, and how far the projection moved each day." page="history">
+  <section class="headline">
+    <h1>History. <span>Every day, as published.</span></h1>
+    <p class="lede">
+      {rows.length} snapshots from {first && fmtDate(first.date)} to {last && fmtDate(last.date)}. Each point is a committed
+      file in <a href={historyUrl('data')}>data/</a>, drawn at build time. Vertical rules mark a change of weights version;
+      ticks under the axis mark days where at least one input was carried forward from an earlier day ({staleDays} of {rows.length}).
+    </p>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Readiness</h2><SourceCite href={fileUrl(`data/${latest.date}.json`)} name="data/" asOf={latest.date} /></div>
+    <svg class="hist-chart" viewBox={`0 0 ${box.width} ${box.height}`} role="img" aria-label={`Readiness from ${first?.readiness.toFixed(1)} on ${first?.date} to ${last?.readiness.toFixed(1)} on ${last?.date}`}>
+      {r.yTicks.map((t) => (<g><line class="hist-grid" x1={box.padX} x2={box.width - box.padX} y1={t.y} y2={t.y} /><text class="hist-tick" x={box.padX - 6} y={t.y + 3} text-anchor="end">{t.label}</text></g>))}
+      {r.weightChanges.map((w) => (<g><line class="hist-rule" x1={w.x} x2={w.x} y1={box.padY} y2={box.height - box.padY} /><text class="hist-tick" x={w.x + 3} y={box.padY + 8}>{w.version}</text></g>))}
+      {r.staleXs.map((x) => (<line class="hist-stale" x1={x} x2={x} y1={box.height - box.padY + 3} y2={box.height - box.padY + 8} />))}
+      <path class="hist-line" d={r.line} />
+      {r.points.map((pt) => (<circle class="hist-dot" cx={pt.x} cy={pt.y} r="2"><title>{pt.date}: {pt.label}</title></circle>))}
+    </svg>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Projected first payment</h2><span class="small muted">line: point estimate; band: ± band months</span></div>
+    <svg class="hist-chart" viewBox={`0 0 ${box.width} ${box.height}`} role="img" aria-label={`Projected date from ${first?.projectedDate} to ${last?.projectedDate}`}>
+      {p.yTicks.map((t) => (<g><line class="hist-grid" x1={box.padX} x2={box.width - box.padX} y1={t.y} y2={t.y} /><text class="hist-tick" x={box.padX - 6} y={t.y + 3} text-anchor="end">{t.label}</text></g>))}
+      {p.band && <path class="hist-band" d={p.band} />}
+      {p.weightChanges.map((w) => (<line class="hist-rule" x1={w.x} x2={w.x} y1={box.padY} y2={box.height - box.padY} />))}
+      <path class="hist-line hist-line-proj" d={p.line} />
+      {p.points.map((pt) => (<circle class="hist-dot hist-dot-proj" cx={pt.x} cy={pt.y} r="2"><title>{pt.date}: {pt.label}</title></circle>))}
+    </svg>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Every day</h2><span class="small muted">"Moved" is how far the projected date shifted from the day before</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Day</th><th scope="col">Readiness</th><th scope="col">Projected</th><th scope="col">Moved</th><th scope="col">Weights</th><th scope="col">Rev</th></tr></thead>
+        <tbody>
+          {newestFirst.map((s) => {
+            const d = moveOf.get(s.date);
+            return (
+              <tr>
+                <td><a href={`${base}/snapshot/${s.date}`}>{s.date}</a>{s.metrics.some((m) => m.stale) && <span class="pill pill-stale">stale</span>}</td>
+                <td class="num">{s.readiness.toFixed(1)}</td>
+                <td class="num">{fmtMonth(s.projectedDate)} ±{s.bandMonths}mo</td>
+                <td class="num">{d === null || d === undefined ? '' : d === 0 ? '0d' : `${d > 0 ? '+' : ''}${d}d`}</td>
+                <td>{s.weightsVersion}</td>
+                <td class="num">r{s.revision}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</Base>

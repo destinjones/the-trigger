@@ -24,3 +24,24 @@ export function checkStamps(pages: PageStamp[], expected: string): string[] {
   }
   return out;
 }
+
+/** The snapshot an archive page (/snapshot/<date>) states it renders. */
+export function readArchiveStamp(html: string): string | null {
+  const m = /<meta name="trigger:archive" content="([^"]+)"/.exec(html);
+  return m?.[1] ?? null;
+}
+
+/**
+ * Each archive page must render its own day's file, and every day must have a
+ * page. `pages` maps a date to the page's archive stamp; `files` maps a date
+ * to the stamp expected from data/<date>.json.
+ */
+export function checkArchive(pages: ReadonlyMap<string, string | null>, files: ReadonlyMap<string, string>): string[] {
+  const out: string[] = [];
+  for (const [date, want] of files) {
+    if (!pages.has(date)) out.push(`snapshot/${date}: no archive page`);
+    else if (pages.get(date) !== want) out.push(`snapshot/${date}: renders "${pages.get(date)}", data/${date}.json is "${want}"`);
+  }
+  for (const date of pages.keys()) if (!files.has(date)) out.push(`snapshot/${date}: no data/${date}.json`);
+  return out;
+}
