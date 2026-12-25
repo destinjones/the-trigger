@@ -3,23 +3,21 @@ import Base from '../layouts/Base.astro';
 import Breakdown from '../components/Breakdown.astro';
 import History from '../components/History.astro';
 import Dial from '../components/Dial.astro';
+import PullGame from '../components/PullGame.astro';
+import JobsGrid from '../components/JobsGrid.astro';
+import Inputs from '../components/Inputs.astro';
 import GapChart from '../components/GapChart.astro';
-import SubIndex from '../components/SubIndex.tsx';
-import MetricCard from '../components/MetricCard.tsx';
 import BillRow from '../components/BillRow.tsx';
 import WhoMoving from '../components/WhoMoving.tsx';
 import SourceCite from '../components/SourceCite.tsx';
-import { billsObserved, challengerMonthly, fileUrl, latest, ledger, metric, previous, series, snapshotUrl, weights } from '../lib/data.ts';
+import { billsObserved, challengerMonthly, fileUrl, latest, ledger, metric, previous, snapshotUrl } from '../lib/data.ts';
 import { gapSeries as buildGapSeries } from '../lib/gap.ts';
 import { wireItems } from '../lib/wire.ts';
 import { leadFund, leadPlan, salaryFund, shortfall } from '../lib/payoutFacts.ts';
 import { fmtNumber } from '../lib/format.ts';
-import { cuts, cutsLabel, description, gapCopy, moved, movedLabel, title } from '../lib/headline.ts';
-import { normalize } from '../../../index/normalize.ts';
-import learnText from '../content/learn.yaml?raw';
+import { description, gapCopy, moved, movedLabel, title } from '../lib/headline.ts';
 import { parseLearn } from '../lib/learn.ts';
-import { transformOf } from '../lib/sim.ts';
-import { quarterOf } from '../../../index/model.ts';
+import learnText from '../content/learn.yaml?raw';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const method = (hash = '') => `${base}/method${hash}`;
@@ -27,15 +25,6 @@ const snapUrl = snapshotUrl(latest);
 const siteRoot = `${(Astro.site?.toString() ?? '').replace(/\/$/, '')}${base}`;
 
 const learn = parseLearn(learnText);
-const explainFor = (id: string, unit: string) => {
-  const text = learn.metrics[id];
-  if (!text) return undefined;
-  const t = transformOf(id);
-  return { text, zero: fmtNumber(t.kind === 'log' ? 0 : t.at0, unit), full: fmtNumber(t.at100, unit) };
-};
-const subKeys = Object.keys(weights.subIndices);
-const metricsFor = (key: string | null) =>
-  latest.metrics.filter((m) => (key === null ? weights.metrics[m.metricId] === null : weights.metrics[m.metricId] === key));
 
 const gap = (s: typeof latest) => {
   const d = s.subIndices.labor_dislocation;
@@ -45,22 +34,9 @@ const gap = (s: typeof latest) => {
 const gapNow = gap(latest);
 const gapText = gapCopy(gapNow, latest.subIndices.labor_dislocation, latest.subIndices.political_momentum);
 
-// Sub-indices grouped by the `group` each one declares in the weights file.
-const GROUP_COPY: Record<string, { title: string; sub: string }> = {
-  pressure: { title: 'Pressure', sub: 'what forces a dividend' },
-  response: { title: 'Response', sub: 'who is moving toward one' },
-  backdrop: { title: 'Backdrop', sub: 'what makes one possible' },
-};
-const groupKeys = [...new Set(subKeys.map((k) => weights.subIndices[k]?.group ?? 'all'))];
-const groups = groupKeys.map((g) => ({
-  ...(GROUP_COPY[g] ?? { title: 'Sub-indices', sub: `weights ${latest.weightsVersion}` }),
-  keys: subKeys.filter((k) => (weights.subIndices[k]?.group ?? 'all') === g),
-}));
 const gapPts = buildGapSeries(challengerMonthly, billsObserved);
 const gapFrom = challengerMonthly[0]?.month;
 const wire = wireItems(latest, previous);
-const cutsYtd = metric(latest, 'labor.ai_layoffs_ytd');
-const cutsShown = cutsYtd ?? cuts;
 const live = latest.bills.filter((b) => b.status !== 'expired').length;
 
 const filings = latest.filings ?? [];
@@ -72,19 +48,21 @@ if (!currentProjection?.window) throw new Error('predictions/ledger.json has no 
 const projectionWindow = currentProjection.window;
 ---
 <Base title={title} description={description} page="index">
-  <section class="headline">
-    <h1>The layoffs started. <span>The checks haven't.</span></h1>
-    <p class="lede">
-      The Trigger tracks how close the US is to paying every citizen a dividend funded by AI.
-      Every number is cited, every snapshot is in git, and every projection is graded in public.
-    </p>
-  </section>
-
-  <nav class="toc" aria-label="On this page">
-    <a href="#breakdown">Why this score</a><a href="#history">History</a><a href="#metrics">All inputs</a><a href="#bills">Bills</a><a href="#status">Sources</a>
-  </nav>
-
-  <section class="instrument">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>The layoffs started. <span>The checks haven't.</span></h1>
+      <p class="lede">
+        How close is the US to paying every citizen a dividend funded by AI? One score, one date,
+        every number cited.
+      </p>
+      <p class="hero-actions">
+        <a class="hero-cta" href="#pull">Try to move the date</a>
+        <a href={`${base}/learn`}>New here? Start with the lessons</a>
+      </p>
+      <nav class="toc" aria-label="On this page">
+        <a href="#jobs">Job cuts</a><a href="#breakdown">Why this score</a><a href="#history">History</a><a href="#metrics">All inputs</a><a href="#bills">Bills</a><a href="#status">Sources</a>
+      </nav>
+    </div>
     <div class="panel">
       <Dial
         readiness={latest.readiness}
@@ -98,21 +76,19 @@ const projectionWindow = currentProjection.window;
         methodHref={method('#projection')}
       />
     </div>
+  </section>
+
+  <PullGame />
+
+  <section class="two-col">
+    <JobsGrid />
     <div class="panel">
       <div class="panel-head">
         <h2>The gap{gapFrom ? `, since ${gapFrom}` : ''}</h2>
         <SourceCite href={fileUrl('sources/curated/challenger.yaml')} name="Challenger monthly reports, Congress.gov" />
       </div>
       <GapChart pts={gapPts} />
-      <div class="gap-facts">
-        <div class="stat">
-          <div class="lbl">AI-attributed cuts, {cutsYtd ? `${cutsYtd.asOf.slice(0, 4)}, estimated today` : 'last 12 mo'}</div>
-          <div class="stat-value red" data-counter={cutsYtd ? JSON.stringify({ ytd: cutsYtd.value, asOf: cutsYtd.asOf }) : undefined}>
-            {cutsShown?.value.toLocaleString('en-US') ?? '—'}
-          </div>
-          <div class="stat-note">{cutsYtd ? `${cutsYtd.value.toLocaleString('en-US')} reported to ${cutsYtd.asOf}; live figure interpolated from YTD ÷ days elapsed` : cutsLabel}</div>
-          {cutsShown && <SourceCite href={cutsShown.sourceUrl} name={cutsShown.sourceName} asOf={cutsShown.asOf} />}
-        </div>
+      <div class="gap-facts two">
         <div class="stat">
           <div class="lbl">{movedLabel}</div>
           <div class={`stat-value ${moved && moved.value === 0 ? 'red' : 'amber'}`}>{moved ? moved.value : '—'}</div>
@@ -134,24 +110,6 @@ const projectionWindow = currentProjection.window;
         </p>
       )}
     </div>
-  </section>
-
-  <section class="panel primer" aria-labelledby="primer-h">
-    <div class="panel-head"><h2 id="primer-h">New here? Three things to know</h2><a class="small" href={`${base}/learn`}>Full lessons</a></div>
-    <ol class="primer-steps">
-      <li>
-        <span class="primer-figure num">{latest.readiness.toFixed(1)}<small>/100</small></span>
-        <b>Readiness</b> is how close the US looks to paying an AI dividend. It mixes jobs, politics, polls, company pledges, past cash programs and the budget.
-      </li>
-      <li>
-        <span class="primer-figure num">{quarterOf(latest.projectedDate)}</span>
-        <b>Projected first check</b>, give or take {latest.bandMonths} months. It comes from a public formula, and a higher score pulls it earlier.
-      </li>
-      <li>
-        <span class="primer-figure num">{live}</span>
-        <b>Watched federal bill{live === 1 ? '' : 's'}</b>. Nothing is law yet. <a href={`${base}/play`}>Move the inputs yourself</a> to see what would change the date.
-      </li>
-    </ol>
   </section>
 
   <div class="wire" aria-label="Latest changes and upstream records">
@@ -181,39 +139,7 @@ const projectionWindow = currentProjection.window;
     <p class="small" style="margin:12px 0 0"><a href={`${base}/what-would-move-it`}>What would have to happen to move the score</a> · <a href={`${base}/calculator`}>What a dividend would actually pay you</a></p>
   </section>
 
-  <section class="groups" id="metrics">
-    {groups.map((g) => (
-      <div class="group">
-        <div class="group-title"><b>{g.title}</b><span>{g.sub}</span></div>
-        <div class="grid">
-          {g.keys.map((k) => (
-            <div class="panel">
-              <SubIndex
-                label={weights.subIndices[k]?.label ?? k}
-                value={latest.subIndices[k] ?? null}
-                weight={weights.subIndices[k]?.weight ?? 0}
-                metricCount={metricsFor(k).length}
-                citeHref={snapUrl}
-                methodHref={method(`#${k}`)}
-                plain={learn.subIndices[k]}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    ))}
-  </section>
-
-  {subKeys.map((k) => metricsFor(k).length > 0 && (
-    <section>
-      <div class="group-title"><b>{weights.subIndices[k]?.label}</b><span>{metricsFor(k).length} input{metricsFor(k).length === 1 ? "" : "s"}</span></div>
-      <div class="grid metrics">
-        {metricsFor(k).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={normalize(m.metricId, m.value)} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
-        ))}
-      </div>
-    </section>
-  ))}
+  <Inputs />
 
   <section>
     <div class="panel">
@@ -225,15 +151,17 @@ const projectionWindow = currentProjection.window;
         </table>
       </div>
     </div>
-    <div class="panel" style="margin-top:12px">
-      <div class="panel-head"><h2>Who's moving</h2><a class="small" href={fileUrl('sources/curated/actors.yaml')}>roster</a></div>
+    <details class="panel more">
+      <summary>Who's moving, {latest.actors.length} people and bodies</summary>
       <div class="table-wrap"><WhoMoving actors={latest.actors} /></div>
-    </div>
+      <a class="small" href={fileUrl('sources/curated/actors.yaml')}>roster</a>
+    </details>
   </section>
 
-  <section class="panel">
+  <details class="panel more">
+    <summary>Spent on compute, cut from payroll (company filings)</summary>
     <div class="panel-head">
-      <h2>Spent on compute, cut from payroll (SEC 10-K)</h2>
+      <h2>SEC 10-K</h2>
       {edgarMetric && <SourceCite href={edgarMetric.sourceUrl} name={edgarMetric.sourceName} asOf={edgarMetric.asOf} stale={edgarMetric.stale} />}
     </div>
     {filings.length === 0 ? (
@@ -261,18 +189,7 @@ const projectionWindow = currentProjection.window;
         </table>
       </div>
     )}
-  </section>
-
-  {metricsFor(null).length > 0 && (
-    <section>
-      <div class="group-title"><b>Calibration, unscored</b><span>recorded to check our projection against, never added to the index</span></div>
-      <div class="grid metrics">
-        {metricsFor(null).map((m) => (
-          <MetricCard metric={m} prior={metric(previous, m.metricId)} score={null} explain={explainFor(m.metricId, m.unit)} history={series((s) => metric(s, m.metricId)?.value)} />
-        ))}
-      </div>
-    </section>
-  )}
+  </details>
 
   <section class="panel">
     <div class="panel-head"><h2>Embed the live number</h2><a class="small" href={`${base}/badge.svg`}>badge.svg</a></div>
@@ -291,7 +208,7 @@ const projectionWindow = currentProjection.window;
         { rows: openPredictions.filter((p) => p.kind === 'projection' && p !== currentProjection), folded: true },
       ].map(({ rows, folded }) => {
         const table = (
-          <div class="table-wrap">
+          <div class="table-wrap" role="region" aria-label="Predictions" tabindex="0">
             <table class="table">
               <thead><tr><th>Made</th><th>Claim</th><th>Conf.</th></tr></thead>
               <tbody>
@@ -340,8 +257,24 @@ const projectionWindow = currentProjection.window;
   </section>
 </Base>
 
+<style>
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 32px; align-items: center; margin: 28px 0; }
+  .hero h1 { font-size: var(--t-h1); line-height: 1.08; letter-spacing: -.01em; }
+  .hero h1 span { color: var(--acc); display: block; }
+  .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 24px 0; }
+  .hero-cta { background: var(--acc); color: var(--bg); font-weight: 500; font-size: var(--t-lead); text-decoration: none; padding: 14px 24px; border-radius: var(--radius); }
+  .gap-facts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  details.more { margin: 12px 0; }
+  .more > summary { cursor: pointer; font-weight: 500; }
+  .more[open] > summary { margin-bottom: 12px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+</style>
+
 <script>
   import { interpolate, startCounters } from '../lib/counter.ts';
+  // A link into a folded block opens it.
+  const openTarget = () => { const d = document.getElementById(location.hash.slice(1))?.closest('details'); if (d) d.open = true; };
+  addEventListener('hashchange', openTarget);
   const items = [...document.querySelectorAll<HTMLElement>('[data-counter]')].flatMap((el) => {
     const { ytd, asOf } = JSON.parse(el.dataset.counter ?? '{}') as { ytd?: number; asOf?: string };
     if (typeof ytd !== 'number' || !asOf) return [];
