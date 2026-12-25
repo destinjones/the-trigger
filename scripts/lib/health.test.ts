@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkHealth, renderHealth } from './health.ts';
+import { checkHealth, expectedMonth, renderHealth } from './health.ts';
 
 const snap = {
   date: '2026-10-16',
@@ -40,5 +40,21 @@ describe('checkHealth', () => {
     const clean = { ...snap, sourcesFailed: [], sourcesSkipped: [] };
     expect(checkHealth(clean, [], '2027-11-15', '2027-12-01T00:00:00Z').warnings[0]).toContain('security.txt');
     expect(checkHealth(clean, [], '2027-01-15', '2027-12-01T00:00:00Z').warnings).toEqual([]);
+  });
+});
+
+describe('monthly reports', () => {
+  const snap = { date: '2026-12-24', sourcesFailed: [], metrics: [] };
+  const file = (latestMonth: string) => [{ name: 'challenger', reviewedOn: '2026-12-20', maxAgeDays: 75, latestMonth }];
+
+  it('expects last month once the 10th has passed, the month before until then', () => {
+    expect(expectedMonth('2026-12-10')).toBe('2026-11');
+    expect(expectedMonth('2026-12-09')).toBe('2026-10');
+    expect(expectedMonth('2027-01-05')).toBe('2026-11');
+  });
+
+  it('warns when a newer report should be out, even inside the review limit', () => {
+    expect(checkHealth(snap, file('2026-09'), '2026-12-24').warnings.join()).toContain('report for 2026-11');
+    expect(checkHealth(snap, file('2026-11'), '2026-12-24').warnings).toEqual([]);
   });
 });

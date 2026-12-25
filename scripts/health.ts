@@ -22,8 +22,8 @@ const snap = JSON.parse(readFileSync(join(ROOT, 'data', newest), 'utf8')) as Hea
 
 const curatedDir = join(ROOT, 'sources', 'curated');
 const curated: CuratedMeta[] = readdirSync(curatedDir).filter((f) => f.endsWith('.yaml')).sort().map((f) => {
-  const doc = parse(readFileSync(join(curatedDir, f), 'utf8')) as { reviewedOn: unknown; maxAgeDays: number };
-  return { name: f.replace(/\.yaml$/, ''), reviewedOn: iso(doc.reviewedOn), maxAgeDays: doc.maxAgeDays };
+  const doc = parse(readFileSync(join(curatedDir, f), 'utf8')) as { reviewedOn: unknown; maxAgeDays: number; monthly?: { month: string }[] };
+  return { name: f.replace(/\.yaml$/, ''), reviewedOn: iso(doc.reviewedOn), maxAgeDays: doc.maxAgeDays, latestMonth: doc.monthly?.map((m) => m.month).sort().at(-1) };
 });
 
 const today = new Date().toISOString().slice(0, 10);
